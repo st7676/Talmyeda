@@ -45,8 +45,7 @@ export function LoginPage() {
     >
       <Paper sx={{ p: 4, width: 360 }} elevation={3}>
         <Typography variant="h5" sx={{ mb: 3, textAlign: 'center' }}>
-          כניסה למערכת תלמידה
-        </Typography>
+          כניסה למערכת תלמידע        </Typography>
         <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {error && <Alert severity="error">{error}</Alert>}
           <TextField

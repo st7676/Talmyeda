@@ -124,8 +124,7 @@ export function AppLayout() {
             <MenuIcon />
           </IconButton>
           <Typography variant="h6" noWrap sx={{ flexGrow: 1, fontWeight: 700 }}>
-            תלמידה
-          </Typography>
+            תלמידע          </Typography>
           {claims && (
             <Chip label={roleLabel[claims.role]} color="secondary" size="small" sx={{ ml: 2 }} />
           )}

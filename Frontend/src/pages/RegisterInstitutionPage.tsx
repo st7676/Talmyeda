@@ -73,8 +73,7 @@ export function RegisterInstitutionPage() {
               רישום מוסד חדש
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 3, textAlign: 'center' }}>
-              פתיחת מוסד חדש במערכת תלמידה
-            </Typography>
+              פתיחת מוסד חדש במערכת תלמידע            </Typography>
             <Box
               component="form"
               onSubmit={handleSubmit}
