@@ -5,8 +5,18 @@ import { AppModule } from './app.module';
 
 // Optional: override DNS servers (e.g. when the local resolver can't handle
 // MongoDB Atlas SRV records). Example: DNS_SERVERS=8.8.8.8,1.1.1.1
-if (process.env.DNS_SERVERS) {
-  dns.setServers(process.env.DNS_SERVERS.split(',').map((s) => s.trim()));
+const dnsServers = (process.env.DNS_SERVERS ?? '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+if (dnsServers.length > 0) {
+  try {
+    dns.setServers(dnsServers);
+  } catch (err) {
+    console.warn(
+      `Ignoring invalid DNS_SERVERS="${process.env.DNS_SERVERS}": ${(err as Error).message}`,
+    );
+  }
 }
 
 async function bootstrap() {

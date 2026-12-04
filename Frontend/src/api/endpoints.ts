@@ -60,6 +60,14 @@ export const platformApi = {
     api
       .get<{ data: Paginated<Institution> }>('/platform/institutions', { params })
       .then((r) => r.data.data),
+  /** SUPER_ADMIN adds an institution + its first admin directly; created Active (no approval step). */
+  createInstitution: (institutionName: string, adminUsername: string, adminPassword: string) =>
+    api
+      .post<{ data: { institutionId: string; status: InstitutionStatus } }>(
+        '/platform/institutions',
+        { institutionName, adminUsername, adminPassword },
+      )
+      .then((r) => r.data.data),
   approve: (id: string) =>
     api.post(`/platform/institutions/${id}/approve`).then((r) => r.data.data),
   suspend: (id: string) =>

@@ -30,13 +30,18 @@ export class InstitutionsService {
   /**
    * Registers a new institution (spec section 69):
    * creates Institution (Pending), the Administrator User, and InstitutionSettings.
+   *
+   * `status` is Pending for public self-registration; the SUPER_ADMIN's direct
+   * "add institution" flow (`POST /platform/institutions`) passes Active so no
+   * separate approval step is needed.
    */
   async register(
     dto: RegisterInstitutionDto,
+    status: InstitutionStatus = InstitutionStatus.Pending,
   ): Promise<{ institutionId: string; status: InstitutionStatus }> {
     const institution = await this.institutionModel.create({
       name: dto.institutionName,
-      status: InstitutionStatus.Pending,
+      status,
     });
 
     try {

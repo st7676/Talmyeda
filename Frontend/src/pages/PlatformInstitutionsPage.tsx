@@ -14,9 +14,11 @@ import CheckIcon from '@mui/icons-material/Check';
 import BlockIcon from '@mui/icons-material/Block';
 import ReplayIcon from '@mui/icons-material/Replay';
 import CloseIcon from '@mui/icons-material/Close';
+import AddIcon from '@mui/icons-material/Add';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { DataTable, type Column } from '../components/DataTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { AddInstitutionDialog } from '../components/AddInstitutionDialog';
 import { platformApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
 import { useNotify } from '../context/NotificationContext';
@@ -49,6 +51,7 @@ export function PlatformInstitutionsPage() {
   const [status, setStatus] = useState<InstitutionStatus | ''>('');
   const [loading, setLoading] = useState(false);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
 
   const publicAppUrl = getPublicAppUrl();
   const registrationLink = publicAppUrl ? `${publicAppUrl}/register` : null;
@@ -113,9 +116,21 @@ export function PlatformInstitutionsPage() {
 
   return (
     <Box>
-      <Typography variant="h4" sx={{ mb: 3 }}>
-        ניהול מוסדות (מנהל-על)
-      </Typography>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 2,
+          mb: 3,
+        }}
+      >
+        <Typography variant="h4">ניהול מוסדות (מנהל-על)</Typography>
+        <Button startIcon={<AddIcon />} variant="contained" onClick={() => setAddOpen(true)}>
+          הוספת מוסד
+        </Button>
+      </Box>
 
       {/*
         Real request handled here: institution signup is no longer
@@ -237,6 +252,16 @@ export function PlatformInstitutionsPage() {
             )}
           </Stack>
         )}
+      />
+
+      <AddInstitutionDialog
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onCreated={() => {
+          setAddOpen(false);
+          notify('המוסד נוצר והוא פעיל', 'success');
+          load();
+        }}
       />
 
       <ConfirmDialog
