@@ -1,6 +1,7 @@
-import { Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { Roles } from '../../common/decorators';
-import { Role } from '../../common/enums';
+import { InstitutionStatus, Role } from '../../common/enums';
+import { RegisterInstitutionDto } from './dto/register-institution.dto';
 import { QueryInstitutionsDto } from './dto/query-institutions.dto';
 import { InstitutionsService } from './institutions.service';
 
@@ -27,6 +28,16 @@ export class PlatformController {
   @Get()
   list(@Query() query: QueryInstitutionsDto) {
     return this.institutionsService.listByStatus(query.status, query);
+  }
+
+  /**
+   * POST /platform/institutions — SUPER_ADMIN adds an institution (and its
+   * first Administrator) directly. Created as Active, skipping the approval
+   * queue that public self-registration goes through.
+   */
+  @Post()
+  create(@Body() dto: RegisterInstitutionDto) {
+    return this.institutionsService.register(dto, InstitutionStatus.Active);
   }
 
   @Post(':id/approve')
