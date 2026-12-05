@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../../common/decorators';
 import { InstitutionStatus, Role } from '../../common/enums';
+import { InviteInstitutionDto } from './dto/invite-institution.dto';
 import { RegisterInstitutionDto } from './dto/register-institution.dto';
 import { QueryInstitutionsDto } from './dto/query-institutions.dto';
 import { InstitutionsService } from './institutions.service';
@@ -38,6 +40,18 @@ export class PlatformController {
   @Post()
   create(@Body() dto: RegisterInstitutionDto) {
     return this.institutionsService.register(dto, InstitutionStatus.Active);
+  }
+
+  /**
+   * POST /platform/institutions/invite — emails an institution the link to
+   * register. SUPER_ADMIN only; capped so the endpoint can't be used to spam
+   * arbitrary addresses even with a compromised token.
+   */
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
+  @Post('invite')
+  async invite(@Body() dto: InviteInstitutionDto) {
+    const { mode } = await this.institutionsService.invite(dto);
+    return { sent: true, mode };
   }
 
   @Post(':id/approve')

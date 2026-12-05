@@ -44,6 +44,19 @@ $ npm run start:dev
 $ npm run start:prod
 ```
 
+## Email configuration (optional)
+
+The platform operator (SUPER_ADMIN) can email an institution the link to register
+(`POST /platform/institutions/invite`). Configure these environment variables in `.env`:
+
+| Variable | Meaning |
+|----------|---------|
+| `SMTP_HOST` | SMTP server. **If unset, emails are only written to the server log and nothing is delivered** (handy for local development). |
+| `SMTP_PORT` | Default `587` (`465` uses TLS). |
+| `SMTP_USER` / `SMTP_PASS` | SMTP credentials, if the server needs them. |
+| `MAIL_FROM` | Sender, e.g. `"Talmyeda <no-reply@your-domain>"`. |
+| `PUBLIC_APP_URL` | Public URL of the frontend, used for links inside emails. Defaults to the first `CORS_ORIGIN`, then `http://localhost:5173`. |
+
 ## Run tests
 
 ```bash
