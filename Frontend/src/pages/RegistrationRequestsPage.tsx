@@ -5,6 +5,8 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import MenuItem from '@mui/material/MenuItem';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -61,6 +63,11 @@ export function RegistrationRequestsPage() {
   const [loading, setLoading] = useState(false);
   const [approveTarget, setApproveTarget] = useState<RegistrationRequest | null>(null);
   const [createUserChecked, setCreateUserChecked] = useState(true);
+  // The approving admin has the final say on the role; defaults to what the
+  // request asked for (i.e. which join link the person used).
+  const [approveType, setApproveType] = useState<
+    typeof FieldEntityType.Participant | typeof FieldEntityType.Staff
+  >(FieldEntityType.Participant);
   const [approving, setApproving] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<RegistrationRequest | null>(null);
   const [createdCreds, setCreatedCreds] = useState<{ username: string; tempPassword: string } | null>(
@@ -117,12 +124,22 @@ export function RegistrationRequestsPage() {
 
   const handleApprove = async () => {
     if (!approveTarget) return;
-    const entityType = approveTarget.entityType;
+    const entityType = approveType;
     setApproving(true);
     try {
-      const result = await registrationRequestsApi.approve(approveTarget._id, createUserChecked);
+      const result = await registrationRequestsApi.approve(
+        approveTarget._id,
+        createUserChecked,
+        approveType,
+      );
       notify('הבקשה אושרה', 'success');
       setApproveTarget(null);
+      if (result.droppedFields.length > 0) {
+        notify(
+          `השדות הבאים לא הועתקו כי אינם קיימים עבור ${entityTypeLabel[approveType]}: ${result.droppedFields.join(', ')}`,
+          'warning',
+        );
+      }
       if (result.username && result.tempPassword) {
         setCreatedCreds({ username: result.username, tempPassword: result.tempPassword });
       } else if (createUserChecked) {
@@ -243,6 +260,11 @@ export function RegistrationRequestsPage() {
                   color="success"
                   onClick={() => {
                     setCreateUserChecked(true);
+                    setApproveType(
+                      row.entityType === FieldEntityType.Staff
+                        ? FieldEntityType.Staff
+                        : FieldEntityType.Participant,
+                    );
                     setApproveTarget(row);
                   }}
                 >
@@ -290,8 +312,26 @@ export function RegistrationRequestsPage() {
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
             {approveTarget &&
-              `לאשר את הבקשה של ${approveTarget.requestedData.firstName} ${approveTarget.requestedData.lastName}? תיווצר רשומת ${entityTypeLabel[approveTarget.entityType] ?? approveTarget.entityType}.`}
+              `לאשר את הבקשה של ${approveTarget.requestedData.firstName} ${approveTarget.requestedData.lastName}? תיווצר רשומת ${entityTypeLabel[approveType]}, וההרשאות יינתנו לפי התפקיד.`}
           </DialogContentText>
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            size="small"
+            color="primary"
+            value={approveType}
+            onChange={(_, v: typeof approveType | null) => v && setApproveType(v)}
+            sx={{ mb: 2 }}
+          >
+            <ToggleButton value={FieldEntityType.Participant}>תלמיד/ה</ToggleButton>
+            <ToggleButton value={FieldEntityType.Staff}>איש/אשת צוות</ToggleButton>
+          </ToggleButtonGroup>
+          {approveTarget && approveType !== approveTarget.entityType && (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              הנרשם/ת ביקש/ה להירשם בתור {entityTypeLabel[approveTarget.entityType]}. שדות מותאמים
+              שאינם קיימים גם עבור {entityTypeLabel[approveType]} לא יועתקו.
+            </Alert>
+          )}
           {approveTarget?.possibleDuplicate && (
             <Alert severity="warning" sx={{ mb: 2 }}>
               כבר קיימת רשומה מאושרת עם שם זהה במוסד — כדאי לוודא שזה לא כפילות לפני האישור.

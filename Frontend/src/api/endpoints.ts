@@ -239,7 +239,12 @@ export const registrationRequestsApi = {
     api
       .get<{ data: Paginated<RegistrationRequest> }>('/registration-requests', { params })
       .then((r) => r.data.data),
-  approve: (id: string, createUser?: boolean) =>
+  /** `entityType` lets the approving admin override the requested role (Participant/Staff). */
+  approve: (
+    id: string,
+    createUser?: boolean,
+    entityType?: typeof FieldEntityType.Participant | typeof FieldEntityType.Staff,
+  ) =>
     api
       .post<{
         data: {
@@ -249,8 +254,10 @@ export const registrationRequestsApi = {
           staffId?: string;
           username?: string;
           tempPassword?: string;
+          /** Submitted fields that don't exist on the approved type and weren't copied. */
+          droppedFields: string[];
         };
-      }>(`/registration-requests/${id}/approve`, { createUser })
+      }>(`/registration-requests/${id}/approve`, { createUser, entityType })
       .then((r) => r.data.data),
   reject: (id: string) =>
     api.post(`/registration-requests/${id}/reject`).then((r) => r.data.data),
