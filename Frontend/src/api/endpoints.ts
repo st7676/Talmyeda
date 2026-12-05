@@ -46,6 +46,19 @@ export const institutionsApi = {
     api
       .post('/institutions/register', { institutionName, adminUsername, adminPassword, website })
       .then((r) => r.data.data),
+  /** Which institution a personal invitation link is for (public). */
+  getInvite: (token: string) =>
+    api
+      .get<{ data: { institutionName: string } }>(`/institutions/invite/${encodeURIComponent(token)}`)
+      .then((r) => r.data.data),
+  /** The invited owner picks admin credentials; the invited institution becomes Active (public). */
+  claimInvite: (token: string, adminUsername: string, adminPassword: string) =>
+    api
+      .post(`/institutions/invite/${encodeURIComponent(token)}/claim`, {
+        adminUsername,
+        adminPassword,
+      })
+      .then((r) => r.data.data),
   /** GET /institutions/me returns { institution, settings } — nested, not a flat Institution. */
   me: () => api.get<{ data: InstitutionMe }>('/institutions/me').then((r) => r.data.data),
   updateSettings: (body: {
@@ -74,13 +87,23 @@ export const platformApi = {
         { institutionName, adminUsername, adminPassword },
       )
       .then((r) => r.data.data),
-  /** Emails an institution the registration link. mode 'log' = server has no SMTP, nothing delivered. */
-  inviteInstitution: (email: string, institutionName?: string) =>
+  /**
+   * Creates the institution (status Invited) and emails its owner a personal link.
+   * mode 'log' = server has no SMTP configured, nothing was actually delivered.
+   */
+  inviteInstitution: (email: string, institutionName: string) =>
     api
-      .post<{ data: { sent: boolean; mode: 'smtp' | 'log' } }>('/platform/institutions/invite', {
-        email,
-        institutionName,
-      })
+      .post<{ data: { sent: boolean; mode: 'smtp' | 'log'; institutionId: string } }>(
+        '/platform/institutions/invite',
+        { email, institutionName },
+      )
+      .then((r) => r.data.data),
+  /** Fresh personal link for an institution that hasn't claimed its invitation yet. */
+  resendInvite: (id: string) =>
+    api
+      .post<{ data: { sent: boolean; mode: 'smtp' | 'log' } }>(
+        `/platform/institutions/${id}/resend-invite`,
+      )
       .then((r) => r.data.data),
   approve: (id: string) =>
     api.post(`/platform/institutions/${id}/approve`).then((r) => r.data.data),

@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
@@ -9,6 +10,7 @@ import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { hashPassword } from '../../common/utils/password.util';
 import { MailService, type MailMode } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
+import { ClaimInviteDto } from './dto/claim-invite.dto';
 import { InviteInstitutionDto } from './dto/invite-institution.dto';
 import { RegisterInstitutionDto } from './dto/register-institution.dto';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
@@ -80,46 +82,208 @@ export class InstitutionsService {
     };
   }
 
-  /**
-   * Emails an institution the link to the public registration page. The link
-   * is built server-side from PUBLIC_APP_URL (falling back to the first
-   * CORS origin) — never from client input, so an email from our server can't
-   * be pointed at an arbitrary site.
-   */
-  async invite(dto: InviteInstitutionDto): Promise<{ mode: MailMode }> {
-    const base = (
+  // ---- Personal invitations (SUPER_ADMIN -> institution owner) ----
+
+  private static readonly INVITE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+
+  private static hashToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
+  }
+
+  /** Base URL of the public frontend, used for links inside emails. Never from client input. */
+  private publicAppUrl(): string {
+    return (
       this.config.get<string>('PUBLIC_APP_URL') ||
       this.config.get<string>('CORS_ORIGIN')?.split(',')[0] ||
       'http://localhost:5173'
     )
       .trim()
       .replace(/\/$/, '');
-    const link = `${base}/register`;
-    const name = dto.institutionName?.trim();
-    const greeting = name ? `שלום ${name},` : 'שלום,';
+  }
 
+  /**
+   * POST /platform/institutions/invite — creates the institution in status
+   * Invited and emails its owner a personal, single-use, expiring link
+   * (`/register?invite=<token>`). Opening it lets them pick their admin
+   * username/password and activates *this* institution — not a new one.
+   * The link is built server-side from PUBLIC_APP_URL so an email from our
+   * server can't be pointed at an arbitrary site.
+   */
+  async invite(
+    dto: InviteInstitutionDto,
+  ): Promise<{ institutionId: string; mode: MailMode }> {
+    const token = randomBytes(32).toString('base64url');
+    const institution = await this.institutionModel.create({
+      name: dto.institutionName.trim(),
+      status: InstitutionStatus.Invited,
+      inviteEmail: dto.email,
+      inviteTokenHash: InstitutionsService.hashToken(token),
+      inviteExpiresAt: new Date(Date.now() + InstitutionsService.INVITE_TTL_MS),
+    });
+    try {
+      const { mode } = await this.sendInviteEmail(
+        dto.email,
+        institution.name,
+        token,
+      );
+      return { institutionId: institution._id.toString(), mode };
+    } catch (err) {
+      // Don't leave an Invited institution nobody was told about.
+      await this.institutionModel.deleteOne({ _id: institution._id }).exec();
+      throw err;
+    }
+  }
+
+  /** POST /platform/institutions/:id/resend-invite — fresh token + expiry, same institution. */
+  async resendInvite(id: string): Promise<{ mode: MailMode }> {
+    const inst = await this.findOrThrow(id);
+    if (inst.status !== InstitutionStatus.Invited || !inst.inviteEmail) {
+      throw AppError.conflict(
+        'Only an institution that is still waiting for its invitation to be used can be re-invited',
+        'INVALID_STATE',
+      );
+    }
+    const token = randomBytes(32).toString('base64url');
+    inst.inviteTokenHash = InstitutionsService.hashToken(token);
+    inst.inviteExpiresAt = new Date(
+      Date.now() + InstitutionsService.INVITE_TTL_MS,
+    );
+    await inst.save();
+    return this.sendInviteEmail(inst.inviteEmail, inst.name, token);
+  }
+
+  private sendInviteEmail(
+    email: string,
+    institutionName: string,
+    token: string,
+  ) {
+    const link = `${this.publicAppUrl()}/register?invite=${token}`;
+    const greeting = `שלום,`;
     const text = [
       greeting,
       '',
-      'הוזמנתם להצטרף למערכת תלמידע לניהול מוסדות חינוך.',
-      'להרשמת המוסד היכנסו לקישור:',
+      `המוסד "${institutionName}" הוזמן להצטרף למערכת תלמידע לניהול מוסדות חינוך.`,
+      'כדי להפעיל את המוסד ולבחור שם משתמש וסיסמה למנהל, היכנסו לקישור האישי:',
       link,
       '',
-      'לאחר ההרשמה המוסד יופעל כשמנהל המערכת יאשר אותו.',
+      'הקישור אישי, מיועד לשימוש חד-פעמי ותקף ל-14 ימים. אל תעבירו אותו הלאה.',
     ].join('\n');
     const html = `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.6">
 <p>${escapeHtml(greeting)}</p>
-<p>הוזמנתם להצטרף למערכת תלמידע לניהול מוסדות חינוך.</p>
-<p><a href="${escapeHtml(link)}">להרשמת המוסד לחצו כאן</a></p>
-<p>לאחר ההרשמה המוסד יופעל כשמנהל המערכת יאשר אותו.</p>
+<p>המוסד <b>${escapeHtml(institutionName)}</b> הוזמן להצטרף למערכת תלמידע לניהול מוסדות חינוך.</p>
+<p>כדי להפעיל את המוסד ולבחור שם משתמש וסיסמה למנהל:</p>
+<p><a href="${escapeHtml(link)}">לחצו כאן להפעלת המוסד</a></p>
+<p style="color:#666">הקישור אישי, מיועד לשימוש חד-פעמי ותקף ל-14 ימים. אל תעבירו אותו הלאה.</p>
 </div>`;
-
     return this.mailService.send({
-      to: dto.email,
-      subject: 'הזמנה להצטרף למערכת תלמידע',
+      to: email,
+      subject: `הזמנה להצטרף למערכת תלמידע: ${institutionName}`,
       text,
       html,
     });
+  }
+
+  /** GET /institutions/invite/:token — public; tells the form which institution the link is for. */
+  async getInvite(token: string): Promise<{ institutionName: string }> {
+    const inst = await this.findInviteByToken(token);
+    return { institutionName: inst.name };
+  }
+
+  /**
+   * POST /institutions/invite/:token/claim — public. The owner picks the admin
+   * username/password; the invited institution becomes Active (the
+   * SUPER_ADMIN already vetted it by inviting it) and the token is burned.
+   * The status flip is atomic, so a double submit can't claim it twice.
+   */
+  async claimInvite(
+    token: string,
+    dto: ClaimInviteDto,
+  ): Promise<{ institutionId: string; status: InstitutionStatus }> {
+    const tokenHash = InstitutionsService.hashToken(token);
+    const before = await this.institutionModel
+      .findOneAndUpdate(
+        {
+          inviteTokenHash: tokenHash,
+          status: InstitutionStatus.Invited,
+          inviteExpiresAt: { $gt: new Date() },
+          isDeleted: false,
+        },
+        {
+          $set: { status: InstitutionStatus.Active },
+          $unset: { inviteTokenHash: '', inviteExpiresAt: '' },
+        },
+        { returnDocument: 'before' },
+      )
+      .select('+inviteTokenHash')
+      .exec();
+    if (!before) {
+      throw AppError.notFound(
+        'This invitation link is invalid or has expired',
+        'INVITE_INVALID',
+      );
+    }
+
+    try {
+      const passwordHash = await hashPassword(dto.adminPassword);
+      await this.settingsModel.create({ institutionId: before._id });
+      try {
+        await this.usersService.createRaw({
+          institutionId: before._id,
+          username: dto.adminUsername,
+          passwordHash,
+          role: Role.Admin,
+          mustChangePassword: false,
+        });
+      } catch (err) {
+        await this.settingsModel
+          .deleteOne({ institutionId: before._id })
+          .exec();
+        throw err;
+      }
+    } catch (err) {
+      // Put the invitation back exactly as it was so they can retry
+      // (e.g. after picking a different username).
+      await this.institutionModel
+        .updateOne(
+          { _id: before._id },
+          {
+            $set: {
+              status: InstitutionStatus.Invited,
+              inviteTokenHash: before.inviteTokenHash,
+              inviteExpiresAt: before.inviteExpiresAt,
+            },
+          },
+        )
+        .exec();
+      throw err;
+    }
+
+    // Burn the email too: the invitation is used up.
+    await this.institutionModel
+      .updateOne({ _id: before._id }, { $set: { inviteEmail: null } })
+      .exec();
+    return {
+      institutionId: before._id.toString(),
+      status: InstitutionStatus.Active,
+    };
+  }
+
+  private async findInviteByToken(token: string): Promise<InstitutionDocument> {
+    const inst = await this.institutionModel
+      .findOne({
+        inviteTokenHash: InstitutionsService.hashToken(token),
+        status: InstitutionStatus.Invited,
+        inviteExpiresAt: { $gt: new Date() },
+        isDeleted: false,
+      })
+      .exec();
+    if (!inst) {
+      throw AppError.notFound(
+        'This invitation link is invalid or has expired',
+        'INVITE_INVALID',
+      );
+    }
+    return inst;
   }
 
   /** Raw settings lookup used by other modules (e.g. group-scoped staff access, spec 19). */

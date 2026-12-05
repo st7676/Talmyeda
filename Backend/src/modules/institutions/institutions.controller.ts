@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Types } from 'mongoose';
 import { CurrentUser, Public, Roles } from '../../common/decorators';
@@ -6,6 +6,7 @@ import { InstitutionStatus, Role } from '../../common/enums';
 import { AppError } from '../../common/errors/app-error';
 import type { AuthenticatedUser } from '../../common/interfaces';
 import { InstitutionsService } from './institutions.service';
+import { ClaimInviteDto } from './dto/claim-invite.dto';
 import { RegisterInstitutionDto } from './dto/register-institution.dto';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 
@@ -31,6 +32,26 @@ export class InstitutionsController {
       };
     }
     return this.institutionsService.register(dto);
+  }
+
+  /**
+   * GET /institutions/invite/:token — public. Lets the registration form show
+   * which institution a personal link is for. The token is a secret, so
+   * guessing is infeasible, but it is still rate-limited.
+   */
+  @Public()
+  @Throttle({ default: { limit: 30, ttl: 3_600_000 } })
+  @Get('invite/:token')
+  getInvite(@Param('token') token: string) {
+    return this.institutionsService.getInvite(token);
+  }
+
+  /** POST /institutions/invite/:token/claim — public. The owner sets admin credentials and the invited institution goes Active. */
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 3_600_000 } })
+  @Post('invite/:token/claim')
+  claimInvite(@Param('token') token: string, @Body() dto: ClaimInviteDto) {
+    return this.institutionsService.claimInvite(token, dto);
   }
 
   /** GET /institutions/me — spec section 69. Administrator only. */

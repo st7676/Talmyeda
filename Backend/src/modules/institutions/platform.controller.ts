@@ -43,14 +43,23 @@ export class PlatformController {
   }
 
   /**
-   * POST /platform/institutions/invite — emails an institution the link to
-   * register. SUPER_ADMIN only; capped so the endpoint can't be used to spam
-   * arbitrary addresses even with a compromised token.
+   * POST /platform/institutions/invite — creates the institution (status
+   * Invited) and emails its owner a personal link. SUPER_ADMIN only; capped so
+   * the endpoint can't be used to spam arbitrary addresses even with a
+   * compromised token.
    */
   @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
   @Post('invite')
   async invite(@Body() dto: InviteInstitutionDto) {
-    const { mode } = await this.institutionsService.invite(dto);
+    const { institutionId, mode } = await this.institutionsService.invite(dto);
+    return { sent: true, mode, institutionId };
+  }
+
+  /** POST /platform/institutions/:id/resend-invite — new personal link for an Invited institution. */
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
+  @Post(':id/resend-invite')
+  async resendInvite(@Param('id') id: string) {
+    const { mode } = await this.institutionsService.resendInvite(id);
     return { sent: true, mode };
   }
 

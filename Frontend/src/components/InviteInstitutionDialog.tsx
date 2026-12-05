@@ -17,7 +17,7 @@ interface Props {
   onSent: (mode: 'smtp' | 'log') => void;
 }
 
-/** SUPER_ADMIN emails an institution the link to the registration page. */
+/** SUPER_ADMIN invites an institution: it is created (Invited) and its owner gets a personal link. */
 export function InviteInstitutionDialog({ open, onClose, onSent }: Props) {
   const [email, setEmail] = useState('');
   const [institutionName, setInstitutionName] = useState('');
@@ -41,10 +41,7 @@ export function InviteInstitutionDialog({ open, onClose, onSent }: Props) {
     setError(null);
     setLoading(true);
     try {
-      const { mode } = await platformApi.inviteInstitution(
-        email.trim(),
-        institutionName.trim() || undefined,
-      );
+      const { mode } = await platformApi.inviteInstitution(email.trim(), institutionName.trim());
       reset();
       onSent(mode);
     } catch (err) {
@@ -57,25 +54,27 @@ export function InviteInstitutionDialog({ open, onClose, onSent }: Props) {
   return (
     <Dialog open={open} onClose={handleClose} fullWidth maxWidth="xs">
       <form onSubmit={handleSubmit}>
-        <DialogTitle>שליחת הזמנה להרשמה</DialogTitle>
+        <DialogTitle>הזמנת מוסד</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
           <Alert severity="info">
-            המוסד יקבל מייל עם קישור לדף רישום מוסד חדש. לאחר שיירשם, המוסד יחכה לאישורך.
+            המוסד ייווצר במצב "הוזמן", ובעליו יקבלו מייל עם קישור אישי וחד-פעמי (תקף ל-14 ימים). דרכו הם
+            יבחרו שם משתמש וסיסמה, והמוסד יופעל מיד, בלי שלב אישור נוסף.
           </Alert>
           {error && <Alert severity="error">{error}</Alert>}
           <TextField
-            label="כתובת מייל של המוסד"
+            label="שם המוסד"
+            value={institutionName}
+            onChange={(e) => setInstitutionName(e.target.value)}
+            autoFocus
+            required
+          />
+          <TextField
+            label="כתובת מייל של בעלי המוסד"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            autoFocus
             required
             slotProps={{ htmlInput: { dir: 'ltr' } }}
-          />
-          <TextField
-            label="שם המוסד (לא חובה, לפנייה אישית)"
-            value={institutionName}
-            onChange={(e) => setInstitutionName(e.target.value)}
           />
         </DialogContent>
         <DialogActions>

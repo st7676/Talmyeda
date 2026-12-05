@@ -18,6 +18,20 @@ export class Institution {
   })
   status: InstitutionStatus;
 
+  /**
+   * Personal invitation (status Invited). Only a SHA-256 hash of the token is
+   * stored, and it is never selected by default, so it can't leak through
+   * API responses. All three are cleared once the invitation is claimed.
+   */
+  @Prop({ type: String, default: null, select: false })
+  inviteTokenHash: string | null;
+
+  @Prop({ type: Date, default: null })
+  inviteExpiresAt: Date | null;
+
+  @Prop({ type: String, default: null })
+  inviteEmail: string | null;
+
   @Prop({ default: false })
   isDeleted: boolean;
 

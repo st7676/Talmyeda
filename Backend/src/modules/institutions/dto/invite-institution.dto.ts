@@ -1,14 +1,14 @@
-import { IsEmail, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
-/** SUPER_ADMIN invites an institution to register, by email. */
+/** SUPER_ADMIN invites an institution: creates it (Invited) and emails a personal link. */
 export class InviteInstitutionDto {
   @IsEmail()
   @MaxLength(254)
   email: string;
 
-  /** Optional, only used to personalise the greeting. */
-  @IsOptional()
+  /** The institution is created under this name, in status Invited. */
   @IsString()
+  @IsNotEmpty()
   @MaxLength(120)
-  institutionName?: string;
+  institutionName: string;
 }

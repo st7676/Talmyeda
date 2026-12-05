@@ -28,7 +28,8 @@ import { getPublicAppUrl } from '../utils/publicAppUrl';
 import type { Institution } from '../types';
 import { InstitutionStatus } from '../types';
 
-const statusColor: Record<InstitutionStatus, 'warning' | 'success' | 'default' | 'error'> = {
+const statusColor: Record<InstitutionStatus, 'warning' | 'success' | 'default' | 'error' | 'info'> = {
+  [InstitutionStatus.Invited]: 'info',
   [InstitutionStatus.Pending]: 'warning',
   [InstitutionStatus.Active]: 'success',
   [InstitutionStatus.Suspended]: 'default',
@@ -36,6 +37,7 @@ const statusColor: Record<InstitutionStatus, 'warning' | 'success' | 'default' |
 };
 
 const statusLabel: Record<InstitutionStatus, string> = {
+  [InstitutionStatus.Invited]: 'הוזמן',
   [InstitutionStatus.Pending]: 'ממתין לאישור',
   [InstitutionStatus.Active]: 'פעיל',
   [InstitutionStatus.Suspended]: 'מושעה',
@@ -103,8 +105,42 @@ export function PlatformInstitutionsPage() {
     }
   };
 
+  const notifyInviteResult = (mode: 'smtp' | 'log') => {
+    if (mode === 'smtp') {
+      notify('ההזמנה נשלחה במייל', 'success');
+    } else {
+      notify(
+        'השרת לא מוגדר לשליחת מיילים (SMTP), ולכן ההודעה נרשמה ביומן השרת בלבד ולא נשלחה בפועל',
+        'warning',
+      );
+    }
+  };
+
+  const resendInvite = async (row: Institution) => {
+    try {
+      const { mode } = await platformApi.resendInvite(row._id);
+      notifyInviteResult(mode);
+    } catch (err) {
+      notify(getErrorMessage(err), 'error');
+    }
+  };
+
   const columns: Column<Institution>[] = [
-    { key: 'name', label: 'שם המוסד', render: (r) => r.name },
+    {
+      key: 'name',
+      label: 'שם המוסד',
+      render: (r) =>
+        r.status === InstitutionStatus.Invited && r.inviteEmail ? (
+          <>
+            {r.name}
+            <Typography variant="caption" color="text.secondary" component="div" dir="ltr" sx={{ textAlign: 'right' }}>
+              {r.inviteEmail}
+            </Typography>
+          </>
+        ) : (
+          r.name
+        ),
+    },
     {
       key: 'status',
       label: 'סטטוס',
@@ -153,7 +189,7 @@ export function PlatformInstitutionsPage() {
             startIcon={<EmailOutlinedIcon />}
             onClick={() => setInviteOpen(true)}
           >
-            שליחת הזמנה במייל
+            הזמנת מוסד במייל
           </Button>
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -213,6 +249,7 @@ export function PlatformInstitutionsPage() {
             sx={{ minWidth: 160 }}
           >
             <MenuItem value="">הכל</MenuItem>
+            <MenuItem value={InstitutionStatus.Invited}>הוזמן</MenuItem>
             <MenuItem value={InstitutionStatus.Pending}>ממתין לאישור</MenuItem>
             <MenuItem value={InstitutionStatus.Active}>פעיל</MenuItem>
             <MenuItem value={InstitutionStatus.Suspended}>מושעה</MenuItem>
@@ -221,6 +258,15 @@ export function PlatformInstitutionsPage() {
         }
         actions={(row) => (
           <Stack direction="row" spacing={0.5}>
+            {row.status === InstitutionStatus.Invited && (
+              <Button
+                size="small"
+                startIcon={<EmailOutlinedIcon />}
+                onClick={() => void resendInvite(row)}
+              >
+                שליחה חוזרת
+              </Button>
+            )}
             {row.status === InstitutionStatus.Pending && (
               <>
                 <Button
@@ -280,14 +326,8 @@ export function PlatformInstitutionsPage() {
         onClose={() => setInviteOpen(false)}
         onSent={(mode) => {
           setInviteOpen(false);
-          if (mode === 'smtp') {
-            notify('ההזמנה נשלחה במייל', 'success');
-          } else {
-            notify(
-              'השרת לא מוגדר לשליחת מיילים (SMTP), ולכן ההודעה נרשמה ביומן השרת בלבד ולא נשלחה בפועל',
-              'warning',
-            );
-          }
+          notifyInviteResult(mode);
+          load();
         }}
       />
 
