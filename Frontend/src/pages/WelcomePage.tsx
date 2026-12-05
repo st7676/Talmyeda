@@ -115,18 +115,6 @@ export function WelcomePage() {
           </Box>
         </Paper>
 
-        <Paper sx={{ p: 3 }} elevation={3}>
-          <Typography variant="h6" sx={{ mb: 0.5 }}>
-            רישום מוסד חדש
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            פתיחת מוסד חדש במערכת. המוסד יופעל לאחר אישור מנהל המערכת.
-          </Typography>
-          <Button component={RouterLink} to="/register" variant="outlined" fullWidth size="large">
-            רישום מוסד
-          </Button>
-        </Paper>
-
         <Divider />
         <Typography variant="body2" sx={{ textAlign: 'center' }}>
           כבר יש לך חשבון?{' '}
