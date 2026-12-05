@@ -36,9 +36,15 @@ export const authApi = {
 
 // ---------- Institutions ----------
 export const institutionsApi = {
-  register: (institutionName: string, adminUsername: string, adminPassword: string) =>
+  /** `website` is a honeypot: hidden in the form, real users leave it empty. */
+  register: (
+    institutionName: string,
+    adminUsername: string,
+    adminPassword: string,
+    website = '',
+  ) =>
     api
-      .post('/institutions/register', { institutionName, adminUsername, adminPassword })
+      .post('/institutions/register', { institutionName, adminUsername, adminPassword, website })
       .then((r) => r.data.data),
   /** GET /institutions/me returns { institution, settings } — nested, not a flat Institution. */
   me: () => api.get<{ data: InstitutionMe }>('/institutions/me').then((r) => r.data.data),

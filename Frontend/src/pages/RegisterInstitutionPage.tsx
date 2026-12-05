@@ -16,6 +16,8 @@ export function RegisterInstitutionPage() {
   const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  // Honeypot — see institutionsApi.register.
+  const [website, setWebsite] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -33,7 +35,7 @@ export function RegisterInstitutionPage() {
     }
     setLoading(true);
     try {
-      await institutionsApi.register(institutionName, adminUsername, adminPassword);
+      await institutionsApi.register(institutionName, adminUsername, adminPassword, website);
       setDone(true);
     } catch (err) {
       setError(getErrorMessage(err));
@@ -108,6 +110,20 @@ export function RegisterInstitutionPage() {
                 onChange={(e) => setConfirm(e.target.value)}
                 required
               />
+              {/* Honeypot: invisible to people and skipped by keyboard/screen readers. */}
+              <Box
+                aria-hidden
+                sx={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}
+              >
+                <input
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                />
+              </Box>
               <Button type="submit" variant="contained" size="large" disabled={loading}>
                 {loading ? <CircularProgress size={24} /> : 'רישום מוסד'}
               </Button>
