@@ -1,4 +1,5 @@
-import { IsBoolean, IsOptional } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional } from 'class-validator';
+import { FieldEntityType } from '../../../common/enums';
 
 /**
  * Spec section 15: a User is created "if institution settings require it".
@@ -11,4 +12,14 @@ export class ApproveRegistrationRequestDto {
   @IsOptional()
   @IsBoolean()
   createUser?: boolean;
+
+  /**
+   * Lets the approving Administrator decide whether the person is a
+   * Participant or Staff member, overriding what the request asked for
+   * (which came from whichever join link they used). Omit to keep the
+   * requested type. Role/permissions follow the approved type.
+   */
+  @IsOptional()
+  @IsIn([FieldEntityType.Participant, FieldEntityType.Staff])
+  entityType?: FieldEntityType.Participant | FieldEntityType.Staff;
 }
