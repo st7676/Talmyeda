@@ -15,12 +15,12 @@ type JoinRole = 'participant' | 'staff';
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 
 /**
- * Accepts either the bare institution code or the full /join link the
- * institution shared (in which case the role in the link wins if present).
+ * Takes the /join link the institution shared (it already carries the
+ * institution, and the role if the institution sent separate links for
+ * students and staff — in which case the role in the link wins).
  */
 function parseInstitutionInput(raw: string): { institutionId: string; role?: JoinRole } | null {
   const value = raw.trim();
-  if (OBJECT_ID.test(value)) return { institutionId: value };
   try {
     const url = new URL(value);
     const institutionId = url.searchParams.get('institution') ?? '';
@@ -48,7 +48,7 @@ export function WelcomePage() {
     e.preventDefault();
     const parsed = parseInstitutionInput(codeInput);
     if (!parsed) {
-      setError('הקישור או הקוד אינם תקינים. יש לבקש מהמוסד את קישור ההרשמה.');
+      setError('הקישור אינו תקין. יש להדביק את קישור ההרשמה שהמוסד שלח לכם.');
       return;
     }
     const params = new URLSearchParams({
@@ -98,14 +98,14 @@ export function WelcomePage() {
               <ToggleButton value="staff">איש/אשת צוות</ToggleButton>
             </ToggleButtonGroup>
             <TextField
-              label="קישור ההרשמה של המוסד (או קוד המוסד)"
+              label="קישור ההרשמה של המוסד"
               value={codeInput}
               onChange={(e) => {
                 setCodeInput(e.target.value);
                 setError(null);
               }}
               error={!!error}
-              helperText={error ?? 'את הקישור מקבלים מהמוסד (מנהל המוסד מוצא אותו בהגדרות)'}
+              helperText={error ?? 'את הקישור שולח המוסד: קישור אחד לתלמידים ואחד לצוות'}
               required
               slotProps={{ htmlInput: { dir: 'ltr' } }}
             />

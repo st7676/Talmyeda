@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { InstitutionStatus, Role } from '../../common/enums';
@@ -6,7 +7,9 @@ import { AppError } from '../../common/errors/app-error';
 import { PaginatedResult } from '../../common/interfaces';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { hashPassword } from '../../common/utils/password.util';
+import { MailService, type MailMode } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
+import { InviteInstitutionDto } from './dto/invite-institution.dto';
 import { RegisterInstitutionDto } from './dto/register-institution.dto';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import { Institution, InstitutionDocument } from './schemas/institution.schema';
@@ -14,6 +17,14 @@ import {
   InstitutionSettings,
   InstitutionSettingsDocument,
 } from './schemas/institution-settings.schema';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 @Injectable()
 export class InstitutionsService {
@@ -25,6 +36,8 @@ export class InstitutionsService {
     @InjectModel(InstitutionSettings.name)
     private readonly settingsModel: Model<InstitutionSettingsDocument>,
     private readonly usersService: UsersService,
+    private readonly mailService: MailService,
+    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -65,6 +78,48 @@ export class InstitutionsService {
       institutionId: institution._id.toString(),
       status: institution.status,
     };
+  }
+
+  /**
+   * Emails an institution the link to the public registration page. The link
+   * is built server-side from PUBLIC_APP_URL (falling back to the first
+   * CORS origin) — never from client input, so an email from our server can't
+   * be pointed at an arbitrary site.
+   */
+  async invite(dto: InviteInstitutionDto): Promise<{ mode: MailMode }> {
+    const base = (
+      this.config.get<string>('PUBLIC_APP_URL') ||
+      this.config.get<string>('CORS_ORIGIN')?.split(',')[0] ||
+      'http://localhost:5173'
+    )
+      .trim()
+      .replace(/\/$/, '');
+    const link = `${base}/register`;
+    const name = dto.institutionName?.trim();
+    const greeting = name ? `שלום ${name},` : 'שלום,';
+
+    const text = [
+      greeting,
+      '',
+      'הוזמנתם להצטרף למערכת תלמידע לניהול מוסדות חינוך.',
+      'להרשמת המוסד היכנסו לקישור:',
+      link,
+      '',
+      'לאחר ההרשמה המוסד יופעל כשמנהל המערכת יאשר אותו.',
+    ].join('\n');
+    const html = `<div dir="rtl" style="font-family:Arial,sans-serif;line-height:1.6">
+<p>${escapeHtml(greeting)}</p>
+<p>הוזמנתם להצטרף למערכת תלמידע לניהול מוסדות חינוך.</p>
+<p><a href="${escapeHtml(link)}">להרשמת המוסד לחצו כאן</a></p>
+<p>לאחר ההרשמה המוסד יופעל כשמנהל המערכת יאשר אותו.</p>
+</div>`;
+
+    return this.mailService.send({
+      to: dto.email,
+      subject: 'הזמנה להצטרף למערכת תלמידע',
+      text,
+      html,
+    });
   }
 
   /** Raw settings lookup used by other modules (e.g. group-scoped staff access, spec 19). */

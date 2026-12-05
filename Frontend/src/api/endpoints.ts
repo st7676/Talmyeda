@@ -74,6 +74,14 @@ export const platformApi = {
         { institutionName, adminUsername, adminPassword },
       )
       .then((r) => r.data.data),
+  /** Emails an institution the registration link. mode 'log' = server has no SMTP, nothing delivered. */
+  inviteInstitution: (email: string, institutionName?: string) =>
+    api
+      .post<{ data: { sent: boolean; mode: 'smtp' | 'log' } }>('/platform/institutions/invite', {
+        email,
+        institutionName,
+      })
+      .then((r) => r.data.data),
   approve: (id: string) =>
     api.post(`/platform/institutions/${id}/approve`).then((r) => r.data.data),
   suspend: (id: string) =>
