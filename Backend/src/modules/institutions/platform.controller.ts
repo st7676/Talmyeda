@@ -3,7 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../../common/decorators';
 import { InstitutionStatus, Role } from '../../common/enums';
 import { InviteInstitutionDto } from './dto/invite-institution.dto';
-import { RegisterInstitutionDto } from './dto/register-institution.dto';
+import { CreateInstitutionDto } from './dto/create-institution.dto';
 import { QueryInstitutionsDto } from './dto/query-institutions.dto';
 import { InstitutionsService } from './institutions.service';
 
@@ -38,7 +38,7 @@ export class PlatformController {
    * queue that public self-registration goes through.
    */
   @Post()
-  create(@Body() dto: RegisterInstitutionDto) {
+  create(@Body() dto: CreateInstitutionDto) {
     return this.institutionsService.register(dto, InstitutionStatus.Active);
   }
 

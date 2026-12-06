@@ -75,6 +75,14 @@ describe('Platform — SUPER_ADMIN adds an institution directly', () => {
       .expect(200);
   });
 
+  it('does not accept the public form honeypot field', async () => {
+    await request(server)
+      .post('/platform/institutions')
+      .set('Authorization', `Bearer ${superToken}`)
+      .send({ ...body, institutionName: 'Honeypot School', website: 'x.com' })
+      .expect(400);
+  });
+
   it('rejects unauthenticated callers and non-SUPER_ADMIN users', async () => {
     await request(server).post('/platform/institutions').send(body).expect(401);
 

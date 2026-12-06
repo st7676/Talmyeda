@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { InstitutionStatus, Role } from '../../common/enums';
 import { AppError } from '../../common/errors/app-error';
 import { PaginatedResult } from '../../common/interfaces';
@@ -12,7 +12,7 @@ import { MailService, type MailMode } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
 import { ClaimInviteDto } from './dto/claim-invite.dto';
 import { InviteInstitutionDto } from './dto/invite-institution.dto';
-import { RegisterInstitutionDto } from './dto/register-institution.dto';
+import { CreateInstitutionDto } from './dto/create-institution.dto';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import { Institution, InstitutionDocument } from './schemas/institution.schema';
 import {
@@ -51,7 +51,7 @@ export class InstitutionsService {
    * separate approval step is needed.
    */
   async register(
-    dto: RegisterInstitutionDto,
+    dto: CreateInstitutionDto,
     status: InstitutionStatus = InstitutionStatus.Pending,
   ): Promise<{ institutionId: string; status: InstitutionStatus }> {
     const institution = await this.institutionModel.create({
@@ -60,15 +60,11 @@ export class InstitutionsService {
     });
 
     try {
-      const passwordHash = await hashPassword(dto.adminPassword);
-      await this.usersService.createRaw({
-        institutionId: institution._id,
-        username: dto.adminUsername,
-        passwordHash,
-        role: Role.Admin,
-        mustChangePassword: false,
-      });
-      await this.settingsModel.create({ institutionId: institution._id });
+      await this.provisionAdmin(
+        institution._id,
+        dto.adminUsername,
+        await hashPassword(dto.adminPassword),
+      );
     } catch (err) {
       // Roll back the institution shell if admin/settings creation fails,
       // so a failed registration doesn't leave an orphan tenant.
@@ -80,6 +76,32 @@ export class InstitutionsService {
       institutionId: institution._id.toString(),
       status: institution.status,
     };
+  }
+
+  /**
+   * Creates the institution's settings and its first Administrator, in that
+   * order, undoing the settings if the user can't be created (e.g. duplicate
+   * username). Shared by self-registration and invitation claiming so both
+   * leave exactly the same records, and never an orphan.
+   */
+  private async provisionAdmin(
+    institutionId: Types.ObjectId,
+    username: string,
+    passwordHash: string,
+  ): Promise<void> {
+    await this.settingsModel.create({ institutionId });
+    try {
+      await this.usersService.createRaw({
+        institutionId,
+        username,
+        passwordHash,
+        role: Role.Admin,
+        mustChangePassword: false,
+      });
+    } catch (err) {
+      await this.settingsModel.deleteOne({ institutionId }).exec();
+      throw err;
+    }
   }
 
   // ---- Personal invitations (SUPER_ADMIN -> institution owner) ----
@@ -250,22 +272,11 @@ export class InstitutionsService {
     }
 
     try {
-      const passwordHash = await hashPassword(dto.adminPassword);
-      await this.settingsModel.create({ institutionId: before._id });
-      try {
-        await this.usersService.createRaw({
-          institutionId: before._id,
-          username: dto.adminUsername,
-          passwordHash,
-          role: Role.Admin,
-          mustChangePassword: false,
-        });
-      } catch (err) {
-        await this.settingsModel
-          .deleteOne({ institutionId: before._id })
-          .exec();
-        throw err;
-      }
+      await this.provisionAdmin(
+        before._id,
+        dto.adminUsername,
+        await hashPassword(dto.adminPassword),
+      );
     } catch (err) {
       // Put the invitation back exactly as it was so they can retry
       // (e.g. after picking a different username).

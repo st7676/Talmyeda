@@ -130,6 +130,24 @@ describe('Registration approval — Admin can override the requested role', () =
     expect(result.droppedFields).toEqual([]);
   });
 
+  it('a required field missing on the approved type blocks approval and leaves the request pending', async () => {
+    await request(server)
+      .post('/field-definitions')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        displayName: 'Badge number',
+        entityType: 'Staff',
+        fieldType: 'Text',
+        required: true,
+      })
+      .expect(201);
+    const id = await submitParticipantRequest('Noa');
+
+    await approve(id, { entityType: 'Staff' }).expect(400);
+    // Nothing was consumed: it can still be approved as the requested type.
+    await approve(id, {}).expect(201);
+  });
+
   it('rejects an invalid entityType override', async () => {
     const id = await submitParticipantRequest('Gil');
     await approve(id, { entityType: 'Group' }).expect(400);
