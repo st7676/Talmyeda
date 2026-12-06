@@ -1,98 +1,87 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Talmyeda Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+שרת ה-API של **תלמידע**: פלטפורמת SaaS רב-דיירית לניהול מוסדות חינוך (משתתפים, צוות, קבוצות,
+בקשות הרשמה, הודעות ושדות מותאמים אישית לכל מוסד). בנוי ב-[NestJS](https://nestjs.com) עם MongoDB (Mongoose).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+הסבר מעמיק על הפרויקט: [`docs/README.md`](docs/README.md) · מצב התקדמות: [`PROGRESS.md`](PROGRESS.md) · כללי עבודה: [`CLAUDE.md`](CLAUDE.md).
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+## הרצה מקומית
 
 ```bash
-$ npm install
+npm install
+# יוצרים קובץ .env (ראו "משתני סביבה" למטה)
+npm run start:dev      # watch mode, כתובת ברירת מחדל: http://localhost:3000
 ```
 
-## Compile and run the project
+דרוש MongoDB. אפשר Atlas, או מקומי (`mongodb://127.0.0.1:27017/talmyeda`), או `docker compose up`
+שמריץ שרת ו-MongoDB יחד.
+
+### מנהל-על ראשון
+
+מנהל-העל (SUPER_ADMIN) הוא תפקיד של הפלטפורמה ואין דרך ליצור אותו מתוך המערכת. לפיתוח מקומי:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npx ts-node scripts/seed-super-admin.ts [username] [password]
 ```
 
-## Run tests
+ברירת המחדל מוגדרת בסקריפט. **לא להשתמש בה מול מסד נתונים אמיתי.**
+
+## משתני סביבה
+
+| משתנה | חובה | משמעות |
+|-------|------|--------|
+| `NODE_ENV` | כן | `development` / `production` / `test` |
+| `PORT` | כן | ברירת מחדל `3000` |
+| `MONGODB_URI` | כן | כתובת החיבור ל-MongoDB |
+| `JWT_SECRET` | כן | סוד החתימה של ה-JWT. סודות רק במשתני סביבה, לא בקוד |
+| `JWT_EXPIRES_IN` | כן | תוקף הטוקן, למשל `1d` |
+| `CORS_ORIGIN` | לא | כתובות הממשק המותרות, מופרדות בפסיק. ברירת מחדל: `http://localhost:5173,http://localhost:5174` |
+| `DNS_SERVERS` | לא | עקיפת שרתי DNS, למשל `8.8.8.8,1.1.1.1`, כשהרשת לא תומכת בשאילתות SRV של `mongodb+srv://`. ערכים ריקים או לא תקינים מתעלמים |
+| `PUBLIC_APP_URL` | לא (חובה בפרודקשן) | הכתובת הציבורית של הממשק, לקישורים בתוך מיילים. בפרודקשן בלי משתנה זה (וגם בלי `CORS_ORIGIN`) שליחת הזמנה נכשלת במקום לשלוח קישור ל-localhost |
+| `TRUST_PROXY` | לא | מספר שרתי proxy שמול האפליקציה (למשל `1`). נדרש מאחורי reverse proxy כדי שהגבלות הקצב לפי IP יחושבו על הלקוח האמיתי ולא על ה-proxy |
+| `SMTP_HOST` | לא | שרת SMTP לשליחת מיילים. **בלעדיו מיילים רק נרשמים ביומן השרת ולא נשלחים** |
+| `SMTP_PORT` | לא | ברירת מחדל `587` (`465` משתמש ב-TLS) |
+| `SMTP_USER`, `SMTP_PASS` | לא | פרטי גישה ל-SMTP |
+| `MAIL_FROM` | לא | כתובת השולח, למשל `"Talmyeda <no-reply@your-domain>"` |
+
+המיילים משמשים להזמנת מוסד חדש (`POST /platform/institutions/invite`). פירוט ב-
+[`docs/17-onboarding-and-invitations.md`](docs/17-onboarding-and-invitations.md).
+
+## פקודות
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run build            # קומפילציה
+npm run lint             # ESLint (עם --fix)
+npm test                 # בדיקות unit
+npm run test:e2e         # עולה בלי לקרוס, בלי מסד נתונים אמיתי
+npm run test:integration # בדיקות אמיתיות מול MongoDB בזיכרון (mongodb-memory-server)
+npm run test:cov         # כיסוי
+npm run start:prod       # הרצת הגרסה המהודרת (node dist/main)
 ```
 
-## Deployment
+`test:integration` **חובה** לפני push של שינוי בסכימות, בשאילתות או בקשרי מפתח בין ישויות.
+הוא תפס כבר שלושה באגים קריטיים שבדיקות unit עם mock לא ראו (ראו `PROGRESS.md`).
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## עקרונות שאסור להפר
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+- **Multi-tenant:** כל שאילתה עסקית מסוננת ב-`institutionId`, והוא מגיע מה-JWT בלבד, לעולם לא מגוף הבקשה
+  (החריג המתועד היחיד: הגשת בקשת הרשמה ציבורית).
+- `User` הוא אימות בלבד. `Participant` ו-`Staff` הם הדאטה העסקית.
+- `customFields` הוא תמיד מערך `[{ k, v }]`.
+- שדות ObjectId בסכימה: `SchemaTypes.ObjectId`, לא `Types.ObjectId`.
+- סודות לא נכנסים לקוד או ל-git.
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+הפירוט המלא ב-[`CLAUDE.md`](CLAUDE.md).
+
+## מבנה
+
 ```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+src/
+  common/        enums, decorators, guards, פילטרים, כלים משותפים
+  config/        קונפיגורציה ולידציית משתני סביבה
+  modules/       auth, users, institutions, registration-requests, participants, staff,
+                 groups, field-definitions, field-options, messages, mail, ...
+test/integration/  בדיקות מול MongoDB אמיתי בזיכרון
+scripts/         כלי עזר לפיתוח (seed-super-admin)
+docs/            תיעוד מעמיק
+```

@@ -36,9 +36,28 @@ export const authApi = {
 
 // ---------- Institutions ----------
 export const institutionsApi = {
-  register: (institutionName: string, adminUsername: string, adminPassword: string) =>
+  /** `website` is a honeypot: hidden in the form, real users leave it empty. */
+  register: (
+    institutionName: string,
+    adminUsername: string,
+    adminPassword: string,
+    website = '',
+  ) =>
     api
-      .post('/institutions/register', { institutionName, adminUsername, adminPassword })
+      .post('/institutions/register', { institutionName, adminUsername, adminPassword, website })
+      .then((r) => r.data.data),
+  /** Which institution a personal invitation link is for (public). */
+  getInvite: (token: string) =>
+    api
+      .get<{ data: { institutionName: string } }>(`/institutions/invite/${encodeURIComponent(token)}`)
+      .then((r) => r.data.data),
+  /** The invited owner picks admin credentials; the invited institution becomes Active (public). */
+  claimInvite: (token: string, adminUsername: string, adminPassword: string) =>
+    api
+      .post(`/institutions/invite/${encodeURIComponent(token)}/claim`, {
+        adminUsername,
+        adminPassword,
+      })
       .then((r) => r.data.data),
   /** GET /institutions/me returns { institution, settings } — nested, not a flat Institution. */
   me: () => api.get<{ data: InstitutionMe }>('/institutions/me').then((r) => r.data.data),
@@ -59,6 +78,32 @@ export const platformApi = {
   listInstitutions: (params: { status?: InstitutionStatus; page?: number; limit?: number }) =>
     api
       .get<{ data: Paginated<Institution> }>('/platform/institutions', { params })
+      .then((r) => r.data.data),
+  /** SUPER_ADMIN adds an institution + its first admin directly; created Active (no approval step). */
+  createInstitution: (institutionName: string, adminUsername: string, adminPassword: string) =>
+    api
+      .post<{ data: { institutionId: string; status: InstitutionStatus } }>(
+        '/platform/institutions',
+        { institutionName, adminUsername, adminPassword },
+      )
+      .then((r) => r.data.data),
+  /**
+   * Creates the institution (status Invited) and emails its owner a personal link.
+   * mode 'log' = server has no SMTP configured, nothing was actually delivered.
+   */
+  inviteInstitution: (email: string, institutionName: string) =>
+    api
+      .post<{ data: { sent: boolean; mode: 'smtp' | 'log'; institutionId: string } }>(
+        '/platform/institutions/invite',
+        { email, institutionName },
+      )
+      .then((r) => r.data.data),
+  /** Fresh personal link for an institution that hasn't claimed its invitation yet. */
+  resendInvite: (id: string) =>
+    api
+      .post<{ data: { sent: boolean; mode: 'smtp' | 'log' } }>(
+        `/platform/institutions/${id}/resend-invite`,
+      )
       .then((r) => r.data.data),
   approve: (id: string) =>
     api.post(`/platform/institutions/${id}/approve`).then((r) => r.data.data),
@@ -194,7 +239,12 @@ export const registrationRequestsApi = {
     api
       .get<{ data: Paginated<RegistrationRequest> }>('/registration-requests', { params })
       .then((r) => r.data.data),
-  approve: (id: string, createUser?: boolean) =>
+  /** `entityType` lets the approving admin override the requested role (Participant/Staff). */
+  approve: (
+    id: string,
+    createUser?: boolean,
+    entityType?: typeof FieldEntityType.Participant | typeof FieldEntityType.Staff,
+  ) =>
     api
       .post<{
         data: {
@@ -204,8 +254,10 @@ export const registrationRequestsApi = {
           staffId?: string;
           username?: string;
           tempPassword?: string;
+          /** Submitted fields that don't exist on the approved type and weren't copied. */
+          droppedFields: string[];
         };
-      }>(`/registration-requests/${id}/approve`, { createUser })
+      }>(`/registration-requests/${id}/approve`, { createUser, entityType })
       .then((r) => r.data.data),
   reject: (id: string) =>
     api.post(`/registration-requests/${id}/reject`).then((r) => r.data.data),

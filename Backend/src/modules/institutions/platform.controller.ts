@@ -1,6 +1,9 @@
-import { Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../../common/decorators';
-import { Role } from '../../common/enums';
+import { InstitutionStatus, Role } from '../../common/enums';
+import { InviteInstitutionDto } from './dto/invite-institution.dto';
+import { CreateInstitutionDto } from './dto/create-institution.dto';
 import { QueryInstitutionsDto } from './dto/query-institutions.dto';
 import { InstitutionsService } from './institutions.service';
 
@@ -27,6 +30,37 @@ export class PlatformController {
   @Get()
   list(@Query() query: QueryInstitutionsDto) {
     return this.institutionsService.listByStatus(query.status, query);
+  }
+
+  /**
+   * POST /platform/institutions — SUPER_ADMIN adds an institution (and its
+   * first Administrator) directly. Created as Active, skipping the approval
+   * queue that public self-registration goes through.
+   */
+  @Post()
+  create(@Body() dto: CreateInstitutionDto) {
+    return this.institutionsService.register(dto, InstitutionStatus.Active);
+  }
+
+  /**
+   * POST /platform/institutions/invite — creates the institution (status
+   * Invited) and emails its owner a personal link. SUPER_ADMIN only; capped so
+   * the endpoint can't be used to spam arbitrary addresses even with a
+   * compromised token.
+   */
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
+  @Post('invite')
+  async invite(@Body() dto: InviteInstitutionDto) {
+    const { institutionId, mode } = await this.institutionsService.invite(dto);
+    return { sent: true, mode, institutionId };
+  }
+
+  /** POST /platform/institutions/:id/resend-invite — new personal link for an Invited institution. */
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } })
+  @Post(':id/resend-invite')
+  async resendInvite(@Param('id') id: string) {
+    const { mode } = await this.institutionsService.resendInvite(id);
+    return { sent: true, mode };
   }
 
   @Post(':id/approve')
