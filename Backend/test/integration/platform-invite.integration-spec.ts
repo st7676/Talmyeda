@@ -5,6 +5,7 @@ import { App } from 'supertest/types';
 import * as bcrypt from 'bcrypt';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import request = require('supertest');
+import { UsersService } from '../../src/modules/users/users.service';
 import { bootstrapTestApp } from './bootstrap-app';
 import { responseData } from './http-helpers';
 import { startTestMongo, stopTestMongo } from './setup-mongo';
@@ -216,6 +217,40 @@ describe('Platform — personal invitation links for institutions', () => {
       .post(`/platform/institutions/${institutionId}/resend-invite`)
       .set('Authorization', `Bearer ${superToken}`)
       .expect(409);
+  });
+
+  it('claiming clears the invite email atomically; a failed claim restores it', async () => {
+    const res = await invite({
+      email: 'keep@example.com',
+      institutionName: 'Email School',
+    }).expect(201);
+    const { institutionId } = responseData<{ institutionId: string }>(res);
+    const token = lastToken();
+    const institutions = connection.db?.collection('institutions');
+    const find = () =>
+      institutions?.findOne({ _id: new Types.ObjectId(institutionId) });
+
+    // Simulate a failure while creating the admin user (after the atomic activation).
+    const usersService = app.get(UsersService);
+    const failing = jest
+      .spyOn(usersService, 'createRaw')
+      .mockRejectedValueOnce(new Error('boom'));
+    await request(server)
+      .post(`/institutions/invite/${token}/claim`)
+      .send({ adminUsername: 'email-admin', adminPassword: 'testpass123' })
+      .expect(500);
+    failing.mockRestore();
+    const restored = await find();
+    expect(restored?.status).toBe('Invited');
+    expect(restored?.inviteEmail).toBe('keep@example.com');
+
+    await request(server)
+      .post(`/institutions/invite/${token}/claim`)
+      .send({ adminUsername: 'email-admin', adminPassword: 'testpass123' })
+      .expect(201);
+    const claimed = await find();
+    expect(claimed?.status).toBe('Active');
+    expect(claimed?.inviteEmail).toBeNull();
   });
 
   it('validates the body', async () => {

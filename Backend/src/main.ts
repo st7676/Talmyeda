@@ -1,6 +1,7 @@
 import dns from 'node:dns';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 
 // Optional: override DNS servers (e.g. when the local resolver can't handle
@@ -20,7 +21,17 @@ if (dnsServers.length > 0) {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // Behind a reverse proxy, set TRUST_PROXY (e.g. 1 = one proxy hop) so req.ip —
+  // and therefore the per-IP rate limits — reflect the real client, not the proxy.
+  const trustProxy = process.env.TRUST_PROXY;
+  if (trustProxy) {
+    app.set(
+      'trust proxy',
+      /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy,
+    );
+  }
 
   app.enableCors({
     origin: process.env.CORS_ORIGIN?.split(',') ?? [

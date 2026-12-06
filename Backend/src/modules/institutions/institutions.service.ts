@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -92,13 +92,21 @@ export class InstitutionsService {
 
   /** Base URL of the public frontend, used for links inside emails. Never from client input. */
   private publicAppUrl(): string {
-    return (
+    const configured =
       this.config.get<string>('PUBLIC_APP_URL') ||
-      this.config.get<string>('CORS_ORIGIN')?.split(',')[0] ||
-      'http://localhost:5173'
-    )
-      .trim()
-      .replace(/\/$/, '');
+      this.config.get<string>('CORS_ORIGIN')?.split(',')[0];
+    if (!configured) {
+      // A localhost link in a real email is useless — fail loudly in production.
+      if (this.config.get<string>('NODE_ENV') === 'production') {
+        throw new AppError(
+          'PUBLIC_APP_URL_MISSING',
+          'PUBLIC_APP_URL is not configured, so invitation links cannot be built.',
+          HttpStatus.INTERNAL_SERVER_ERROR,
+        );
+      }
+      return 'http://localhost:5173';
+    }
+    return configured.trim().replace(/\/$/, '');
   }
 
   /**
@@ -144,12 +152,29 @@ export class InstitutionsService {
       );
     }
     const token = randomBytes(32).toString('base64url');
-    inst.inviteTokenHash = InstitutionsService.hashToken(token);
-    inst.inviteExpiresAt = new Date(
-      Date.now() + InstitutionsService.INVITE_TTL_MS,
-    );
-    await inst.save();
-    return this.sendInviteEmail(inst.inviteEmail, inst.name, token);
+    // Atomic: only rotate the token while it is still Invited, so a claim that
+    // lands in between can't get a fresh token written onto an Active institution.
+    const updated = await this.institutionModel
+      .findOneAndUpdate(
+        { _id: inst._id, status: InstitutionStatus.Invited, isDeleted: false },
+        {
+          $set: {
+            inviteTokenHash: InstitutionsService.hashToken(token),
+            inviteExpiresAt: new Date(
+              Date.now() + InstitutionsService.INVITE_TTL_MS,
+            ),
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .exec();
+    if (!updated?.inviteEmail) {
+      throw AppError.conflict(
+        'This invitation was just used and can no longer be re-sent',
+        'INVALID_STATE',
+      );
+    }
+    return this.sendInviteEmail(updated.inviteEmail, updated.name, token);
   }
 
   private sendInviteEmail(
@@ -209,7 +234,8 @@ export class InstitutionsService {
           isDeleted: false,
         },
         {
-          $set: { status: InstitutionStatus.Active },
+          // The invitation is used up: burn the token and the email together.
+          $set: { status: InstitutionStatus.Active, inviteEmail: null },
           $unset: { inviteTokenHash: '', inviteExpiresAt: '' },
         },
         { returnDocument: 'before' },
@@ -251,6 +277,7 @@ export class InstitutionsService {
               status: InstitutionStatus.Invited,
               inviteTokenHash: before.inviteTokenHash,
               inviteExpiresAt: before.inviteExpiresAt,
+              inviteEmail: before.inviteEmail,
             },
           },
         )
@@ -258,10 +285,6 @@ export class InstitutionsService {
       throw err;
     }
 
-    // Burn the email too: the invitation is used up.
-    await this.institutionModel
-      .updateOne({ _id: before._id }, { $set: { inviteEmail: null } })
-      .exec();
     return {
       institutionId: before._id.toString(),
       status: InstitutionStatus.Active,

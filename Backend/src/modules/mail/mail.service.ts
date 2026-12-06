@@ -28,8 +28,10 @@ export class MailService {
   private readonly transporter: Transporter;
   private readonly from: string;
   readonly mode: MailMode;
+  private readonly logBody: boolean;
 
   constructor(config: ConfigService) {
+    this.logBody = config.get<string>('NODE_ENV') !== 'production';
     const host = config.get<string>('SMTP_HOST');
     this.from =
       config.get<string>('MAIL_FROM') || 'Talmyeda <no-reply@localhost>';
@@ -43,6 +45,10 @@ export class MailService {
         port,
         secure: port === 465,
         auth: user ? { user, pass } : undefined,
+        // Fail fast on a wrong host/port instead of hanging the request for ~2 min.
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
       });
       this.mode = 'smtp';
     } else {
@@ -68,8 +74,11 @@ export class MailService {
       );
     }
     if (this.mode === 'log') {
+      // The body holds secret links (e.g. invitations), so outside development
+      // only the recipient and subject are logged.
+      const body = this.logBody ? `\n${message.text}` : '';
       this.logger.log(
-        `[not delivered — SMTP_HOST unset] to=${message.to} subject="${message.subject}"\n${message.text}`,
+        `[not delivered — SMTP_HOST unset] to=${message.to} subject="${message.subject}"${body}`,
       );
     }
     return { mode: this.mode };
