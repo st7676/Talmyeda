@@ -14,9 +14,13 @@ import CheckIcon from '@mui/icons-material/Check';
 import BlockIcon from '@mui/icons-material/Block';
 import ReplayIcon from '@mui/icons-material/Replay';
 import CloseIcon from '@mui/icons-material/Close';
+import AddIcon from '@mui/icons-material/Add';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
+import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
 import { DataTable, type Column } from '../components/DataTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { AddInstitutionDialog } from '../components/AddInstitutionDialog';
+import { InviteInstitutionDialog } from '../components/InviteInstitutionDialog';
 import { platformApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
 import { useNotify } from '../context/NotificationContext';
@@ -24,7 +28,8 @@ import { getPublicAppUrl } from '../utils/publicAppUrl';
 import type { Institution } from '../types';
 import { InstitutionStatus } from '../types';
 
-const statusColor: Record<InstitutionStatus, 'warning' | 'success' | 'default' | 'error'> = {
+const statusColor: Record<InstitutionStatus, 'warning' | 'success' | 'default' | 'error' | 'info'> = {
+  [InstitutionStatus.Invited]: 'info',
   [InstitutionStatus.Pending]: 'warning',
   [InstitutionStatus.Active]: 'success',
   [InstitutionStatus.Suspended]: 'default',
@@ -32,6 +37,7 @@ const statusColor: Record<InstitutionStatus, 'warning' | 'success' | 'default' |
 };
 
 const statusLabel: Record<InstitutionStatus, string> = {
+  [InstitutionStatus.Invited]: 'הוזמן',
   [InstitutionStatus.Pending]: 'ממתין לאישור',
   [InstitutionStatus.Active]: 'פעיל',
   [InstitutionStatus.Suspended]: 'מושעה',
@@ -49,6 +55,8 @@ export function PlatformInstitutionsPage() {
   const [status, setStatus] = useState<InstitutionStatus | ''>('');
   const [loading, setLoading] = useState(false);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
 
   const publicAppUrl = getPublicAppUrl();
   const registrationLink = publicAppUrl ? `${publicAppUrl}/register` : null;
@@ -97,8 +105,42 @@ export function PlatformInstitutionsPage() {
     }
   };
 
+  const notifyInviteResult = (mode: 'smtp' | 'log') => {
+    if (mode === 'smtp') {
+      notify('ההזמנה נשלחה במייל', 'success');
+    } else {
+      notify(
+        'השרת לא מוגדר לשליחת מיילים (SMTP), ולכן ההודעה נרשמה ביומן השרת בלבד ולא נשלחה בפועל',
+        'warning',
+      );
+    }
+  };
+
+  const resendInvite = async (row: Institution) => {
+    try {
+      const { mode } = await platformApi.resendInvite(row._id);
+      notifyInviteResult(mode);
+    } catch (err) {
+      notify(getErrorMessage(err), 'error');
+    }
+  };
+
   const columns: Column<Institution>[] = [
-    { key: 'name', label: 'שם המוסד', render: (r) => r.name },
+    {
+      key: 'name',
+      label: 'שם המוסד',
+      render: (r) =>
+        r.status === InstitutionStatus.Invited && r.inviteEmail ? (
+          <>
+            {r.name}
+            <Typography variant="caption" color="text.secondary" component="div" dir="ltr" sx={{ textAlign: 'right' }}>
+              {r.inviteEmail}
+            </Typography>
+          </>
+        ) : (
+          r.name
+        ),
+    },
     {
       key: 'status',
       label: 'סטטוס',
@@ -113,9 +155,21 @@ export function PlatformInstitutionsPage() {
 
   return (
     <Box>
-      <Typography variant="h4" sx={{ mb: 3 }}>
-        ניהול מוסדות (מנהל-על)
-      </Typography>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 2,
+          mb: 3,
+        }}
+      >
+        <Typography variant="h4">ניהול מוסדות (מנהל-על)</Typography>
+        <Button startIcon={<AddIcon />} variant="contained" onClick={() => setAddOpen(true)}>
+          הוספת מוסד
+        </Button>
+      </Box>
 
       {/*
         Real request handled here: institution signup is no longer
@@ -127,9 +181,17 @@ export function PlatformInstitutionsPage() {
         join links in Settings.
       */}
       <Paper sx={{ p: 3, mb: 3 }}>
-        <Typography variant="h6" sx={{ mb: 1 }}>
-          קישור לרישום מוסד חדש
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
+          <Typography variant="h6">קישור לרישום מוסד חדש</Typography>
+          <Button
+            size="small"
+            variant="outlined"
+            startIcon={<EmailOutlinedIcon />}
+            onClick={() => setInviteOpen(true)}
+          >
+            הזמנת מוסד במייל
+          </Button>
+        </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           הקישור הזה כבר לא מופיע במסך ההתחברות — יש לשלוח אותו ישירות למוסד שרוצה להצטרף
           למערכת. המוסד יירשם במצב "ממתין לאישור" ויופיע ברשימה למטה.
@@ -187,6 +249,7 @@ export function PlatformInstitutionsPage() {
             sx={{ minWidth: 160 }}
           >
             <MenuItem value="">הכל</MenuItem>
+            <MenuItem value={InstitutionStatus.Invited}>הוזמן</MenuItem>
             <MenuItem value={InstitutionStatus.Pending}>ממתין לאישור</MenuItem>
             <MenuItem value={InstitutionStatus.Active}>פעיל</MenuItem>
             <MenuItem value={InstitutionStatus.Suspended}>מושעה</MenuItem>
@@ -195,6 +258,15 @@ export function PlatformInstitutionsPage() {
         }
         actions={(row) => (
           <Stack direction="row" spacing={0.5}>
+            {row.status === InstitutionStatus.Invited && (
+              <Button
+                size="small"
+                startIcon={<EmailOutlinedIcon />}
+                onClick={() => void resendInvite(row)}
+              >
+                שליחה חוזרת
+              </Button>
+            )}
             {row.status === InstitutionStatus.Pending && (
               <>
                 <Button
@@ -237,6 +309,26 @@ export function PlatformInstitutionsPage() {
             )}
           </Stack>
         )}
+      />
+
+      <AddInstitutionDialog
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onCreated={() => {
+          setAddOpen(false);
+          notify('המוסד נוצר והוא פעיל', 'success');
+          load();
+        }}
+      />
+
+      <InviteInstitutionDialog
+        open={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        onSent={(mode) => {
+          setInviteOpen(false);
+          notifyInviteResult(mode);
+          load();
+        }}
       />
 
       <ConfirmDialog

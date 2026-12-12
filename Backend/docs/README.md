@@ -22,6 +22,7 @@
 | 9 | [`09-registration-requests.md`](09-registration-requests.md) | הרשמה עצמית ואישור מנהל |
 | 10 | [`10-dynamic-schema-engine.md`](10-dynamic-schema-engine.md) | שדות דינמיים (FieldDefinition/FieldOption) — הלב של הגמישות במערכת |
 | 11 | [`11-glossary.md`](11-glossary.md) | מילון מונחים למי שפחות מכיר: Docker, JWT, DTO, Guard ועוד |
+| 17 | [`17-onboarding-and-invitations.md`](17-onboarding-and-invitations.md) | **איך נכנסים למערכת**: הזמנת מוסד אישית במייל, הוספה ישירה, רישום פתוח והגנת ספאם, הרשמת תלמידים וצוות, תפקיד סופי באישור, והגדרת מיילים |
 
 ## העמקה נוספת — תמלול מורחב מהצ'אט
 

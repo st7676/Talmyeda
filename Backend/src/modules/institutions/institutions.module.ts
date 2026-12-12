@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { MailModule } from '../mail/mail.module';
 import { UsersModule } from '../users/users.module';
 import { InstitutionsController } from './institutions.controller';
 import { InstitutionsService } from './institutions.service';
@@ -13,6 +14,7 @@ import {
 @Module({
   imports: [
     UsersModule,
+    MailModule,
     MongooseModule.forFeature([
       { name: Institution.name, schema: InstitutionSchema },
       { name: InstitutionSettings.name, schema: InstitutionSettingsSchema },

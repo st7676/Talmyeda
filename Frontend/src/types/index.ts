@@ -18,6 +18,7 @@ export const AccountStatus = {
 export type AccountStatus = (typeof AccountStatus)[keyof typeof AccountStatus];
 
 export const InstitutionStatus = {
+  Invited: 'Invited',
   Pending: 'Pending',
   Active: 'Active',
   Suspended: 'Suspended',
@@ -194,6 +195,8 @@ export interface Institution {
   _id: string;
   name: string;
   status: InstitutionStatus;
+  /** Set while status is Invited: who the personal link was emailed to. */
+  inviteEmail?: string | null;
   createdAt: string;
   updatedAt: string;
 }

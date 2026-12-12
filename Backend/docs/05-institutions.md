@@ -48,6 +48,10 @@ POST /institutions/register {institutionName, adminUsername, adminPassword}
 standalone לא תומך ב-transactions אמיתיות — מתועד כהחלטה פתוחה)
 ```
 
+> מאז נוספו עוד דרכים ליצור מוסד: **הזמנה אישית במייל** והוספה ישירה על ידי מנהל-העל,
+> והרישום הפתוח קיבל הגנת ספאם. הכול מתואר ב-[`17-onboarding-and-invitations.md`](17-onboarding-and-invitations.md).
+> סטטוס חדש: `Invited` (מוסד שנוצר על ידי מנהל-העל וממתין שבעליו יבחרו פרטי כניסה).
+
 ## אישור/השעיה ע"י SUPER_ADMIN
 
 📄 [`platform.controller.ts`](../src/modules/institutions/platform.controller.ts) —
@@ -55,7 +59,10 @@ standalone לא תומך ב-transactions אמיתיות — מתועד כהחל�
 
 | Endpoint | מה קורה |
 |----------|---------|
-| `GET /platform/institutions?status=Pending` | רשימת מוסדות ממתינים |
+| `GET /platform/institutions?status=Pending` | רשימת מוסדות לפי סטטוס (`Invited`, `Pending`, `Active`, `Suspended`, `Rejected`) |
+| `POST /platform/institutions` | הוספה ישירה: מוסד `Active` + מנהל ראשון, בלי אישור |
+| `POST /platform/institutions/invite` | יוצר מוסד `Invited` ושולח מייל עם קישור אישי |
+| `POST /platform/institutions/:id/resend-invite` | טוקן חדש לאותו מוסד `Invited` |
 | `POST /platform/institutions/:id/approve` | Pending → Active |
 | `POST /platform/institutions/:id/suspend` | Active/Suspended → Suspended (חוסם login לכולם) |
 | `POST /platform/institutions/:id/reactivate` | Suspended → Active |

@@ -6,6 +6,7 @@ import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterInstitutionPage } from './pages/RegisterInstitutionPage';
 import { JoinPage } from './pages/JoinPage';
+import { WelcomePage } from './pages/WelcomePage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { MyProfilePage } from './pages/MyProfilePage';
@@ -27,6 +28,7 @@ function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/welcome" element={<WelcomePage />} />
             <Route path="/register" element={<RegisterInstitutionPage />} />
             <Route path="/join" element={<JoinPage />} />
             <Route path="/change-password" element={<ChangePasswordPage />} />

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import TextField from '@mui/material/TextField';
@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import Alert from '@mui/material/Alert';
 import CircularProgress from '@mui/material/CircularProgress';
 import Divider from '@mui/material/Divider';
+import Link from '@mui/material/Link';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../api/client';
 
@@ -68,20 +69,11 @@ export function LoginPage() {
 
           <Divider sx={{ my: 1 }} />
 
-          {/*
-            "רישום מוסד חדש" removed from here entirely — this login page is
-            shared by every audience (students, staff, and institution
-            admins alike), and the vast majority of visitors are students/
-            staff who should never see an "open a new institution" link.
-            Institution admins reach /register through a different channel
-            (still a live route, just not linked from here). Joining an
-            existing institution as student/staff still isn't linkable from
-            this generic page by design — it requires that institution's own
-            shared /join link (see Settings), since there's no public
-            institution directory to pick from.
-          */}
-          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
-            תלמיד/ה או איש/אשת צוות? יש לבקש מהמוסד שלכם את קישור ההרשמה האישי.
+          <Typography variant="body2" sx={{ textAlign: 'center' }}>
+            אין לך חשבון עדיין?{' '}
+            <Link component={RouterLink} to="/welcome">
+              הרשמה / בקשת הצטרפות
+            </Link>
           </Typography>
         </Box>
       </Paper>

@@ -260,27 +260,90 @@ export class RegistrationRequestsService {
     staffId?: string;
     username?: string;
     tempPassword?: string;
+    /** Display names of submitted fields that don't exist on the approved type and were not copied. */
+    droppedFields: string[];
   }> {
     const request = await this.getPending(id, institutionId);
-    const entityType = request.entityType ?? FieldEntityType.Participant;
+    const requestedType = request.entityType ?? FieldEntityType.Participant;
+    // The approving Administrator has the final say on the role.
+    const entityType = dto.entityType ?? requestedType;
 
-    if (entityType === FieldEntityType.Staff) {
-      return this.approveStaff(request, institutionId, dto);
+    const { customFields, droppedFields } = await this.adaptCustomFields(
+      request,
+      institutionId,
+      requestedType,
+      entityType,
+    );
+
+    const result =
+      entityType === FieldEntityType.Staff
+        ? await this.approveStaff(request, institutionId, dto, customFields)
+        : await this.approveParticipant(
+            request,
+            institutionId,
+            dto,
+            customFields,
+          );
+    return { ...result, droppedFields };
+  }
+
+  /**
+   * When the Administrator approves as a different type than requested, the
+   * submitted custom fields belong to the *requested* type's FieldDefinitions.
+   * Keep only entries whose internalKey exists on the approved type with the
+   * same fieldType (so values still validate); drop the rest and report their
+   * display names so nothing disappears silently. No-op when the type is
+   * unchanged. The stored request is never modified, so the original
+   * submission stays intact for the record.
+   */
+  private async adaptCustomFields(
+    request: RegistrationRequestDocument,
+    institutionId: string,
+    from: FieldEntityType,
+    to: FieldEntityType,
+  ): Promise<{
+    customFields: { k: string; v: unknown }[];
+    droppedFields: string[];
+  }> {
+    const submitted = (request.requestedData.customFields ?? []).map((e) => ({
+      k: e.k,
+      v: e.v,
+    }));
+    if (from === to) return { customFields: submitted, droppedFields: [] };
+    const [sourceDefs, targetDefs] = await Promise.all([
+      this.fieldDefinitionsService.findActiveForEntity(institutionId, from),
+      this.fieldDefinitionsService.findActiveForEntity(institutionId, to),
+    ]);
+    const targetTypeByKey = new Map(
+      targetDefs.map((d) => [d.internalKey, d.fieldType]),
+    );
+    const sourceByKey = new Map(sourceDefs.map((d) => [d.internalKey, d]));
+
+    const kept: { k: string; v: unknown }[] = [];
+    const dropped: string[] = [];
+    for (const entry of submitted) {
+      const source = sourceByKey.get(entry.k);
+      if (source && targetTypeByKey.get(entry.k) === source.fieldType) {
+        kept.push({ k: entry.k, v: entry.v });
+      } else {
+        dropped.push(source?.displayName ?? entry.k);
+      }
     }
-    return this.approveParticipant(request, institutionId, dto);
+    return { customFields: kept, droppedFields: dropped };
   }
 
   private async approveParticipant(
     request: RegistrationRequestDocument,
     institutionId: string,
     dto: ApproveRegistrationRequestDto,
+    customFields: { k: string; v: unknown }[],
   ) {
     const settings = await this.institutionsService.getSettings(institutionId);
 
     const participant = await this.participantsService.create(institutionId, {
       firstName: request.requestedData.firstName,
       lastName: request.requestedData.lastName,
-      customFields: request.requestedData.customFields,
+      customFields,
     });
 
     let username: string | undefined;
@@ -325,11 +388,12 @@ export class RegistrationRequestsService {
     request: RegistrationRequestDocument,
     institutionId: string,
     dto: ApproveRegistrationRequestDto,
+    customFields: { k: string; v: unknown }[],
   ) {
     const staff = await this.staffService.create(institutionId, {
       firstName: request.requestedData.firstName,
       lastName: request.requestedData.lastName,
-      customFields: request.requestedData.customFields,
+      customFields,
     });
 
     let username: string | undefined;

@@ -33,7 +33,9 @@ POST /registration-requests (ציבורי, בלי אימות) {institutionId, fi
 
 GET /registration-requests (Admin) — רשימת בקשות ממתינות
         ↓
-POST /:id/approve (Admin):
+POST /:id/approve (Admin) — body: { createUser?, entityType? }:
+    0. entityType (אופציונלי) מאפשר למנהל לשנות את התפקיד הסופי
+       (תלמיד/צוות) במקום מה שנבקש; ראו הסעיף "תפקיד סופי" למטה
     1. יוצר Participant אמיתי (מעתיק firstName/lastName/customFields)
     2. בודק participantUserMode:
        - 'always' → תמיד יוצר User
@@ -47,6 +49,14 @@ POST /:id/reject (Admin):
     רק מסמן Rejected — שום Participant/User לא נוצר
 ```
 
+## תפקיד סופי: המנהל מחליט
+
+התפקיד שנבקש נקבע לפי הקישור שבו השתמש הנרשם (`/join?...&role=`), אבל למנהל המאשר
+יש את המילה האחרונה: `entityType` אופציונלי ב-body של ה-approve (`Participant` או
+`Staff`). הרשומה והתפקיד של המשתמש שנוצר, והרשאותיו, נקבעים לפי הערך שאושר. שדות מותאמים
+שלא קיימים בסוג החדש (או שסוגם שונה) לא מועתקים, ושמותיהם חוזרים ב-`droppedFields`.
+פירוט מלא: [`17-onboarding-and-invitations.md`](17-onboarding-and-invitations.md).
+
 ## נקודה חשובה: אימות דו-שכבתי של customFields
 
 כשמאשרים בקשה, `RegistrationRequestsService.approve` קורא ל-
@@ -57,5 +67,6 @@ key / type / required) שכל Participant אחר עובר. זו הגנה טוב�
 למערכת כ-Participant תקין. (ראו `10-dynamic-schema-engine.md`.)
 
 ## מסמכים קשורים
+- [`17-onboarding-and-invitations.md`](17-onboarding-and-invitations.md) — כל דרכי ההצטרפות, ושינוי תפקיד באישור
 - [`10-dynamic-schema-engine.md`](10-dynamic-schema-engine.md) — הולידציה שרצה על customFields באישור
 - [`05-institutions.md`](05-institutions.md) — `selfRegistrationEnabled`, `participantUserMode`
