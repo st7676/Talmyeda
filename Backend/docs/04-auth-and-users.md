@@ -74,7 +74,7 @@ POST /auth/login {username, password}
   ומוחזרת **פעם אחת בלבד** בתגובת ה-API (אפיון סעיף 70.1). כל משתמש חדש
   מקבל `mustChangePassword: true`.
 - **`findActiveByUsername`** — לחיפוש ב-login. **רק** משתמשים עם `status:Active`
-  ו-`isDeleted:false` — כך שהשעיית מוסד (`Suspended`) בפועל חוסמת login
+  ו-`isDeleted:false` — כך שהשהיית מוסד (`Suspended`) בפועל חוסמת login
   לכל המשתמשים שלו (אפיון סעיף 69.1).
 - **`softDelete`** — לא מוחק פיזית, רק `isDeleted:true` + `status:Inactive`.
 - **`changePassword`** — דורש את הסיסמה **הנוכחית** (לא מספיק JWT תקף) —

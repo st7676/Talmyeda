@@ -4,7 +4,7 @@
 
 1. **מוסד בודד** (`Institution` + `InstitutionSettings`) — הדייר (tenant) עצמו.
 2. **ניהול פלטפורמה** (SUPER_ADMIN) — לא קשור לאף מוסד ספציפי, מנהל את **כל**
-   המוסדות (אישור/השעיה/דחייה).
+   המוסדות (אישור/השהיה/דחייה).
 
 📄 [`src/modules/institutions/institutions.controller.ts`](../src/modules/institutions/institutions.controller.ts)
 מטפל בשכבה 1. 📄 [`src/modules/institutions/platform.controller.ts`](../src/modules/institutions/platform.controller.ts)
@@ -52,7 +52,7 @@ standalone לא תומך ב-transactions אמיתיות — מתועד כהחל�
 > והרישום הפתוח קיבל הגנת ספאם. הכול מתואר ב-[`17-onboarding-and-invitations.md`](17-onboarding-and-invitations.md).
 > סטטוס חדש: `Invited` (מוסד שנוצר על ידי מנהל-העל וממתין שבעליו יבחרו פרטי כניסה).
 
-## אישור/השעיה ע"י SUPER_ADMIN
+## אישור/השהיה ע"י SUPER_ADMIN
 
 📄 [`platform.controller.ts`](../src/modules/institutions/platform.controller.ts) —
 כל ה-routes מוגנים ב-`@Roles(Role.SuperAdmin)`:

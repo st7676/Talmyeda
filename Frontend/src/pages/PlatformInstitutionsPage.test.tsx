@@ -55,7 +55,7 @@ describe('PlatformInstitutionsPage', () => {
     expect(screen.getByText('הוזמן')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'שליחה חוזרת' })).toHaveLength(1)
     // Active institutions keep their usual action instead.
-    expect(screen.getByRole('button', { name: 'השעיה' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'השהיה' })).toBeInTheDocument()
   })
 
   it('resend calls the API for that institution and warns when SMTP is not configured', async () => {

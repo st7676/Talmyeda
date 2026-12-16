@@ -15,7 +15,7 @@
 | 2 | [`02-project-structure.md`](02-project-structure.md) | מבנה התיקיות, דפוס המודול החוזר, איך מודולים מתחברים |
 | 3 | [`03-common-infrastructure.md`](03-common-infrastructure.md) | `src/common/` — enums, decorators, guards גלובליים, טיפול בשגיאות |
 | 4 | [`04-auth-and-users.md`](04-auth-and-users.md) | התחברות, JWT, ניהול משתמשים, סיסמאות |
-| 5 | [`05-institutions.md`](05-institutions.md) | רישום מוסד, הגדרות, אישור/השעיה ע"י SUPER_ADMIN |
+| 5 | [`05-institutions.md`](05-institutions.md) | רישום מוסד, הגדרות, אישור/השהיה ע"י SUPER_ADMIN |
 | 6 | [`06-casl-permissions.md`](06-casl-permissions.md) | מנוע ההרשאות (ABAC) — מי מותר לו לעשות מה |
 | 7 | [`07-participants-staff-groups.md`](07-participants-staff-groups.md) | Participants, Staff, Groups — הישויות העסקיות המרכזיות |
 | 8 | [`08-group-assignments.md`](08-group-assignments.md) | שיוך משתתפים/צוות לקבוצות |

@@ -40,7 +40,7 @@ const statusLabel: Record<InstitutionStatus, string> = {
   [InstitutionStatus.Invited]: 'הוזמן',
   [InstitutionStatus.Pending]: 'ממתין לאישור',
   [InstitutionStatus.Active]: 'פעיל',
-  [InstitutionStatus.Suspended]: 'מושעה',
+  [InstitutionStatus.Suspended]: 'מושהה',
   [InstitutionStatus.Rejected]: 'נדחה',
 };
 
@@ -83,7 +83,7 @@ export function PlatformInstitutionsPage() {
 
   const actionLabels: Record<ConfirmAction['type'], { title: string; confirm: string; danger?: boolean }> = {
     approve: { title: 'אישור מוסד', confirm: 'אישור' },
-    suspend: { title: 'השעיית מוסד', confirm: 'השעיה', danger: true },
+    suspend: { title: 'השהיית מוסד', confirm: 'השהיה', danger: true },
     reactivate: { title: 'הפעלת מוסד מחדש', confirm: 'הפעלה מחדש' },
     reject: { title: 'דחיית מוסד', confirm: 'דחייה', danger: true },
   };
@@ -252,7 +252,7 @@ export function PlatformInstitutionsPage() {
             <MenuItem value={InstitutionStatus.Invited}>הוזמן</MenuItem>
             <MenuItem value={InstitutionStatus.Pending}>ממתין לאישור</MenuItem>
             <MenuItem value={InstitutionStatus.Active}>פעיל</MenuItem>
-            <MenuItem value={InstitutionStatus.Suspended}>מושעה</MenuItem>
+            <MenuItem value={InstitutionStatus.Suspended}>מושהה</MenuItem>
             <MenuItem value={InstitutionStatus.Rejected}>נדחה</MenuItem>
           </TextField>
         }
@@ -294,7 +294,7 @@ export function PlatformInstitutionsPage() {
                 startIcon={<BlockIcon />}
                 onClick={() => setConfirmAction({ type: 'suspend', institution: row })}
               >
-                השעיה
+                השהיה
               </Button>
             )}
             {row.status === InstitutionStatus.Suspended && (
