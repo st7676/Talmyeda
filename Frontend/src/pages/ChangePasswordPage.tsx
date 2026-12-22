@@ -46,10 +46,10 @@ export function ChangePasswordPage() {
     <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Paper sx={{ p: 4, width: 380 }} elevation={3}>
         <Typography variant="h5" sx={{ mb: 1, textAlign: 'center' }}>
-          יש להחליף סיסמה
+          שינוי סיסמה
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3, textAlign: 'center' }}>
-          זהו כניסה ראשונה למערכת — יש להגדיר סיסמה חדשה
+          הזינו את הסיסמה הנוכחית ובחרו סיסמה חדשה
         </Typography>
         <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {error && <Alert severity="error">{error}</Alert>}

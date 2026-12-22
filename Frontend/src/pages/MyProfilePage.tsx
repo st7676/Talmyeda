@@ -64,6 +64,11 @@ export function MyProfilePage() {
           : await participantsApi.update(entityId, body);
       setForm({ firstName: updated.firstName, lastName: updated.lastName });
       setCustomFields(updated.customFields);
+      window.dispatchEvent(
+        new CustomEvent('talmyeda:profile-updated', {
+          detail: { displayName: `${updated.firstName} ${updated.lastName}`.trim() },
+        }),
+      );
       notify('הפרופיל עודכן בהצלחה', 'success');
     } catch (err) {
       notify(getErrorMessage(err), 'error');
