@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import { Connection, Model, Types } from 'mongoose';
 import { InstitutionStatus, Role } from '../../common/enums';
 import { AppError } from '../../common/errors/app-error';
 import { PaginatedResult } from '../../common/interfaces';
@@ -40,6 +40,7 @@ export class InstitutionsService {
     private readonly usersService: UsersService,
     private readonly mailService: MailService,
     private readonly config: ConfigService,
+    @InjectConnection() private readonly connection: Connection,
   ) {}
 
   /**
@@ -415,6 +416,70 @@ export class InstitutionsService {
     // Mark the pending Administrator user inactive too (no business data exists yet).
     await this.usersService.rejectAllForInstitution(id);
     return inst;
+  }
+
+  async delete(id: string): Promise<InstitutionDocument> {
+    const inst = await this.findOrThrow(id);
+    inst.isDeleted = true;
+    inst.deletedAt = new Date();
+    inst.status = InstitutionStatus.Suspended;
+    await inst.save();
+
+    await this.usersService.softDeleteAllForInstitution(id);
+
+    const tenantCollectionNames = [
+      'institution_settings',
+      'participants',
+      'staff',
+      'groups',
+      'participant_groups',
+      'staff_groups',
+      'registration_requests',
+      'field_definitions',
+      'field_options',
+      'messages',
+    ] as const;
+    for (const collectionName of tenantCollectionNames) {
+      await this.connection.collection(collectionName).deleteMany({ institutionId: inst._id });
+    }
+
+    this.logger.log(`Institution ${id} soft-deleted`);
+    return inst;
+  }
+
+  async getDeletePreview(id: string): Promise<{
+    institutionName: string;
+    linkedUserCount: number;
+    users: Array<{ username: string; role: string; status: string }>;
+    categories: Array<{ label: string; count: number }>;
+  }> {
+    const inst = await this.findOrThrow(id);
+    const institutionId = inst._id;
+    const [linkedUserCount, users] = await Promise.all([
+      this.usersService.countActiveForInstitution(id),
+      this.usersService.previewForInstitution(id),
+    ]);
+
+    const categoryCollections = [
+      ['participants', 'משתתפים'],
+      ['staff', 'צוות'],
+      ['groups', 'קבוצות'],
+      ['participant_groups', 'שיוך משתתפים לקבוצות'],
+      ['staff_groups', 'שיוך צוות לקבוצות'],
+      ['registration_requests', 'בקשות רישום'],
+      ['field_definitions', 'שדות מותאמים'],
+      ['field_options', 'אפשרויות שדות'],
+      ['messages', 'הודעות'],
+      ['institution_settings', 'הגדרות מוסד'],
+    ] as const;
+
+    const categories = [] as Array<{ label: string; count: number }>;
+    for (const [collectionName, label] of categoryCollections) {
+      const count = await this.connection.collection(collectionName).countDocuments({ institutionId });
+      if (count > 0) categories.push({ label, count });
+    }
+
+    return { institutionName: inst.name, linkedUserCount, users, categories };
   }
 
   private async findOrThrow(id: string): Promise<InstitutionDocument> {

@@ -1,3 +1,4 @@
+import DeleteIcon from '@mui/icons-material/Delete';
 import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -17,6 +18,13 @@ import CloseIcon from '@mui/icons-material/Close';
 import AddIcon from '@mui/icons-material/Add';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import List from '@mui/material/List';
+import ListItem from '@mui/material/ListItem';
+import Divider from '@mui/material/Divider';
 import { DataTable, type Column } from '../components/DataTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { AddInstitutionDialog } from '../components/AddInstitutionDialog';
@@ -44,7 +52,18 @@ const statusLabel: Record<InstitutionStatus, string> = {
   [InstitutionStatus.Rejected]: 'נדחה',
 };
 
-type ConfirmAction = { type: 'approve' | 'suspend' | 'reactivate' | 'reject'; institution: Institution };
+type DeletePreview = {
+  institutionName: string;
+  linkedUserCount: number;
+  users: Array<{ username: string; role: string; status: string }>;
+  categories: Array<{ label: string; count: number }>;
+};
+
+type ConfirmAction = {
+  type: 'approve' | 'suspend' | 'reactivate' | 'reject' | 'delete';
+  institution: Institution;
+  preview?: DeletePreview;
+};
 
 export function PlatformInstitutionsPage() {
   const notify = useNotify();
@@ -55,6 +74,7 @@ export function PlatformInstitutionsPage() {
   const [status, setStatus] = useState<InstitutionStatus | ''>('');
   const [loading, setLoading] = useState(false);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
 
@@ -86,6 +106,7 @@ export function PlatformInstitutionsPage() {
     suspend: { title: 'השהיית מוסד', confirm: 'השהיה', danger: true },
     reactivate: { title: 'הפעלת מוסד מחדש', confirm: 'הפעלה מחדש' },
     reject: { title: 'דחיית מוסד', confirm: 'דחייה', danger: true },
+    delete: { title: 'מחיקת מוסד', confirm: 'מחק', danger: true },
   };
 
   const handleConfirm = async () => {
@@ -96,9 +117,10 @@ export function PlatformInstitutionsPage() {
         suspend: platformApi.suspend,
         reactivate: platformApi.reactivate,
         reject: platformApi.reject,
+        delete: platformApi.deleteInstitution,
       }[confirmAction.type];
       await fn(confirmAction.institution._id);
-      notify('הפעולה בוצעה בהצלחה', 'success');
+      notify(confirmAction.type === 'delete' ? 'המוסד והנתונים שלו נמחקו' : 'הפעולה בוצעה', 'success');
       load();
     } catch (err) {
       notify(getErrorMessage(err), 'error');
@@ -120,6 +142,19 @@ export function PlatformInstitutionsPage() {
     try {
       const { mode } = await platformApi.resendInvite(row._id);
       notifyInviteResult(mode);
+    } catch (err) {
+      notify(getErrorMessage(err), 'error');
+    }
+  };
+
+  const requestDelete = async (row: Institution) => {
+    try {
+      const preview = await platformApi.getDeletePreview(row._id);
+      setConfirmAction({
+        type: 'delete',
+        institution: row,
+        preview,
+      });
     } catch (err) {
       notify(getErrorMessage(err), 'error');
     }
@@ -149,6 +184,7 @@ export function PlatformInstitutionsPage() {
     {
       key: 'createdAt',
       label: 'תאריך רישום',
+      width: '14%',
       render: (r) => new Date(r.createdAt).toLocaleDateString('he-IL'),
     },
   ];
@@ -162,7 +198,7 @@ export function PlatformInstitutionsPage() {
           justifyContent: 'space-between',
           flexWrap: 'wrap',
           gap: 2,
-          mb: 3,
+          mb: 2,
         }}
       >
         <Typography variant="h4">ניהול מוסדות (מנהל-על)</Typography>
@@ -180,7 +216,7 @@ export function PlatformInstitutionsPage() {
         copy-a-shareable-link pattern already used for the student/staff
         join links in Settings.
       */}
-      <Paper sx={{ p: 3, mb: 3 }}>
+      <Paper sx={{ p: 2, mb: 2 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
           <Typography variant="h6">קישור לרישום מוסד חדש</Typography>
           <Button
@@ -192,7 +228,7 @@ export function PlatformInstitutionsPage() {
             הזמנת מוסד במייל
           </Button>
         </Box>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
           הקישור הזה כבר לא מופיע במסך ההתחברות — יש לשלוח אותו ישירות למוסד שרוצה להצטרף
           למערכת. המוסד יירשם במצב "ממתין לאישור" ויופיע ברשימה למטה.
         </Typography>
@@ -231,6 +267,10 @@ export function PlatformInstitutionsPage() {
         page={page}
         limit={limit}
         loading={loading}
+        tableLayout="auto"
+        actionsWidth="18%"
+        trailingActionsLabel="מחיקה"
+        trailingActionsWidth="12%"
         onPageChange={setPage}
         onLimitChange={(l) => {
           setLimit(l);
@@ -309,6 +349,17 @@ export function PlatformInstitutionsPage() {
             )}
           </Stack>
         )}
+        trailingActions={(row) => (
+          <Button
+            size="small"
+            color="error"
+            startIcon={<DeleteIcon />}
+            onClick={() => void requestDelete(row)}
+            sx={{ px: { xs: 0.5, sm: 1 } }}
+          >
+            מחיקה
+          </Button>
+        )}
       />
 
       <AddInstitutionDialog
@@ -334,12 +385,72 @@ export function PlatformInstitutionsPage() {
       <ConfirmDialog
         open={!!confirmAction}
         title={confirmAction ? actionLabels[confirmAction.type].title : ''}
-        description={confirmAction ? `מוסד: "${confirmAction.institution.name}"` : ''}
+        description={
+          confirmAction
+            ? confirmAction.type === 'delete'
+              ? confirmAction.preview?.linkedUserCount && confirmAction.preview.linkedUserCount > 0
+                ? `מוסד: "${confirmAction.institution.name}"\n\nפעולת המחיקה תמחק את המוסד ואת כל המשתמשים והנתונים המקושרים אליו (${confirmAction.preview.linkedUserCount} משתמשים).`
+                : `מוסד: "${confirmAction.institution.name}"\n\nלמוסד אין משתמשים מחוברים. האם למחוק אותו?`
+              : `מוסד: "${confirmAction.institution.name}"`
+            : ''
+        }
         confirmLabel={confirmAction ? actionLabels[confirmAction.type].confirm : ''}
         danger={confirmAction ? actionLabels[confirmAction.type].danger : false}
+        secondaryActionLabel={confirmAction?.type === 'delete' ? 'צפייה בנתונים שיימחקו' : undefined}
+        onSecondaryAction={confirmAction?.type === 'delete' ? () => setPreviewOpen(true) : undefined}
         onConfirm={handleConfirm}
         onClose={() => setConfirmAction(null)}
       />
+
+      <Dialog
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>נתונים שיימחקו עם המוסד</DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ mb: 2 }}>
+            מוסד: "{confirmAction?.preview?.institutionName ?? confirmAction?.institution.name}"
+          </Typography>
+
+          {confirmAction?.preview?.categories.map((category) => (
+            <Typography key={category.label} variant="body2">
+              {category.label}: {category.count}
+            </Typography>
+          ))}
+
+          {(confirmAction?.preview?.categories.length ?? 0) === 0 && (
+            <Typography variant="body2" color="text.secondary">
+              אין נתונים נוספים משויכים למוסד.
+            </Typography>
+          )}
+
+          <Divider sx={{ my: 2 }} />
+
+          <Typography variant="subtitle1" sx={{ mb: 1 }}>
+            משתמשים ({confirmAction?.preview?.linkedUserCount ?? 0})
+          </Typography>
+          {(confirmAction?.preview?.users ?? []).length > 0 ? (
+            <List dense disablePadding>
+              {(confirmAction?.preview?.users ?? []).map((user) => (
+                <ListItem key={`${user.username}-${user.role}`} disableGutters>
+                  <Typography variant="body2">
+                    {user.username} — {user.role} — {user.status}
+                  </Typography>
+                </ListItem>
+              ))}
+            </List>
+          ) : (
+            <Typography variant="body2" color="text.secondary">
+              אין משתמשים מחוברים למוסד.
+            </Typography>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPreviewOpen(false)}>סגור</Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

@@ -13,6 +13,8 @@ interface Props {
   onConfirm: () => void;
   onClose: () => void;
   danger?: boolean;
+  secondaryActionLabel?: string;
+  onSecondaryAction?: () => void;
 }
 
 export function ConfirmDialog({
@@ -23,6 +25,8 @@ export function ConfirmDialog({
   onConfirm,
   onClose,
   danger,
+  secondaryActionLabel,
+  onSecondaryAction,
 }: Props) {
   return (
     <Dialog open={open} onClose={onClose}>
@@ -33,6 +37,11 @@ export function ConfirmDialog({
         </DialogContent>
       )}
       <DialogActions>
+        {secondaryActionLabel && onSecondaryAction && (
+          <Button onClick={onSecondaryAction} sx={{ mr: 'auto' }}>
+            {secondaryActionLabel}
+          </Button>
+        )}
         <Button onClick={onClose}>ביטול</Button>
         <Button
           onClick={() => {

@@ -219,6 +219,22 @@ export class UsersService {
     if (!res) throw AppError.notFound('User not found', 'USER_NOT_FOUND');
   }
 
+  /** Marks every active user of an institution as deleted and inactive. */
+  async softDeleteAllForInstitution(institutionId: string): Promise<void> {
+    await this.userModel
+      .updateMany(
+        { institutionId, isDeleted: false },
+        {
+          $set: {
+            isDeleted: true,
+            deletedAt: new Date(),
+            status: AccountStatus.Inactive,
+          },
+        },
+      )
+      .exec();
+  }
+
   /** First-login / self-service password change. Spec section 70.1. */
   async changePassword(
     userId: string,
@@ -278,5 +294,25 @@ export class UsersService {
         'USERNAME_TAKEN',
       );
     }
+  }
+
+  async countActiveForInstitution(institutionId: string): Promise<number> {
+    return this.userModel
+      .countDocuments({ institutionId, isDeleted: false })
+      .exec();
+  }
+
+  async previewForInstitution(institutionId: string) {
+    const users = await this.userModel
+      .find({ institutionId, isDeleted: false })
+      .select('username role status')
+      .sort({ role: 1, username: 1 })
+      .lean()
+      .exec();
+    return users.map((user) => ({
+      username: user.username,
+      role: user.role,
+      status: user.status,
+    }));
   }
 }

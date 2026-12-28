@@ -38,7 +38,7 @@ import type { User } from '../types';
 import { usersApi, participantsApi, staffApi } from '../api/endpoints';
 import type { ReactNode } from 'react';
 
-const drawerWidth = 250;
+const drawerWidth = 'clamp(220px, 18vw, 280px)';
 
 interface NavItem {
   label: string;
@@ -194,7 +194,7 @@ export function AppLayout() {
           boxShadow: '0 3px 14px rgba(10, 68, 83, 0.18)',
         }}
       >
-        <Toolbar sx={{ minHeight: { xs: 64, sm: 72 }, gap: { xs: 0.5, sm: 1 } }}>
+        <Toolbar sx={{ minHeight: 'clamp(56px, 8vh, 72px)', gap: 'clamp(4px, 0.5vw, 8px)' }}>
           <Tooltip title={open ? 'סגירת סרגל הניווט' : 'פתיחת סרגל הניווט'}>
             <IconButton
               color="inherit"
@@ -370,7 +370,7 @@ export function AppLayout() {
           },
         }}
       >
-        <Toolbar />
+        <Toolbar sx={{ minHeight: 'clamp(56px, 8vh, 72px)' }} />
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 2 }}>
           <Avatar sx={{ bgcolor: 'primary.main', width: 36, height: 36, fontWeight: 700 }}>
             {claims?.role?.[0] ?? '?'}
@@ -431,7 +431,7 @@ export function AppLayout() {
         component="main"
         sx={{
           flexGrow: 1,
-          p: 3,
+          p: 'clamp(12px, 1.5vw, 24px)',
           minWidth: 0,
           // Logical start is the right edge in this RTL document, matching the drawer.
           marginInlineStart: open ? `${drawerWidth}px` : 0,
