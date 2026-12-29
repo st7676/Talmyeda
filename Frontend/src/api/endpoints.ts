@@ -113,6 +113,19 @@ export const platformApi = {
     api.post(`/platform/institutions/${id}/reactivate`).then((r) => r.data.data),
   reject: (id: string) =>
     api.post(`/platform/institutions/${id}/reject`).then((r) => r.data.data),
+  getDeletePreview: (id: string) =>
+    api
+      .get<{ data: {
+        institutionName: string;
+        linkedUserCount: number;
+        users: Array<{ username: string; role: string; status: string }>;
+        categories: Array<{ label: string; count: number }>;
+      } }>(
+        `/platform/institutions/${id}/delete-preview`,
+      )
+      .then((r) => r.data.data),
+  deleteInstitution: (id: string) =>
+    api.delete(`/platform/institutions/${id}`).then((r) => r.data.data),
 };
 
 // ---------- Users ----------

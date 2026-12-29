@@ -17,6 +17,7 @@ import SearchIcon from '@mui/icons-material/Search';
 export interface Column<T> {
   key: string;
   label: string;
+  width?: string;
   render: (row: T) => ReactNode;
 }
 
@@ -33,6 +34,11 @@ interface DataTableProps<T> {
   onPageChange: (page: number) => void;
   onLimitChange: (limit: number) => void;
   actions?: (row: T) => ReactNode;
+  actionsWidth?: string;
+  trailingActions?: (row: T) => ReactNode;
+  trailingActionsLabel?: string;
+  trailingActionsWidth?: string;
+  tableLayout?: 'auto' | 'fixed';
   toolbar?: ReactNode;
 }
 
@@ -49,6 +55,11 @@ export function DataTable<T>({
   onPageChange,
   onLimitChange,
   actions,
+  actionsWidth,
+  trailingActions,
+  trailingActionsLabel = '',
+  trailingActionsWidth,
+  tableLayout = 'auto',
   toolbar,
 }: DataTableProps<T>) {
   return (
@@ -75,25 +86,30 @@ export function DataTable<T>({
         {toolbar}
       </Box>
       <TableContainer>
-        <Table size="small">
+        <Table size="small" sx={{ tableLayout }}>
           <TableHead>
             <TableRow>
               {columns.map((col) => (
-                <TableCell key={col.key}>{col.label}</TableCell>
+                <TableCell key={col.key} sx={col.width ? { width: col.width } : undefined}>{col.label}</TableCell>
               ))}
-              {actions && <TableCell align="left">פעולות</TableCell>}
+              {actions && <TableCell align="left" sx={actionsWidth ? { width: actionsWidth } : undefined}>פעולות</TableCell>}
+              {trailingActions && (
+                <TableCell align="left" sx={trailingActionsWidth ? { width: trailingActionsWidth } : undefined}>
+                  {trailingActionsLabel}
+                </TableCell>
+              )}
             </TableRow>
           </TableHead>
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={columns.length + (actions ? 1 : 0)} align="center">
+                <TableCell colSpan={columns.length + (actions ? 1 : 0) + (trailingActions ? 1 : 0)} align="center">
                   <CircularProgress size={28} sx={{ my: 3 }} />
                 </TableCell>
               </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.length + (actions ? 1 : 0)} align="center">
+                <TableCell colSpan={columns.length + (actions ? 1 : 0) + (trailingActions ? 1 : 0)} align="center">
                   <Typography color="text.secondary" sx={{ my: 3 }}>
                     לא נמצאו רשומות
                   </Typography>
@@ -103,9 +119,14 @@ export function DataTable<T>({
               rows.map((row) => (
                 <TableRow key={rowKey(row)} hover>
                   {columns.map((col) => (
-                    <TableCell key={col.key}>{col.render(row)}</TableCell>
+                    <TableCell key={col.key} sx={col.width ? { width: col.width } : undefined}>{col.render(row)}</TableCell>
                   ))}
-                  {actions && <TableCell align="left">{actions(row)}</TableCell>}
+                  {actions && <TableCell align="left" sx={actionsWidth ? { width: actionsWidth } : undefined}>{actions(row)}</TableCell>}
+                  {trailingActions && (
+                    <TableCell align="left" sx={trailingActionsWidth ? { width: trailingActionsWidth } : undefined}>
+                      {trailingActions(row)}
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}

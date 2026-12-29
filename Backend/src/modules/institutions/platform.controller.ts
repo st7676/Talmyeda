@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../../common/decorators';
 import { InstitutionStatus, Role } from '../../common/enums';
@@ -81,5 +81,17 @@ export class PlatformController {
   @Post(':id/reject')
   reject(@Param('id') id: string) {
     return this.institutionsService.reject(id);
+  }
+
+  /** DELETE /platform/institutions/:id — remove an institution. */
+  @Delete(':id')
+  delete(@Param('id') id: string) {
+    return this.institutionsService.delete(id);
+  }
+
+  /** GET /platform/institutions/:id/delete-preview — preview the deletion of an institution. */
+  @Get(':id/delete-preview')
+  getDeletePreview(@Param('id') id: string) {
+    return this.institutionsService.getDeletePreview(id);
   }
 }
