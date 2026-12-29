@@ -26,6 +26,7 @@ import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import Divider from '@mui/material/Divider';
 import { DataTable, type Column } from '../components/DataTable';
+import { ContactPersonPopover } from '../components/ContactPersonPopover';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { AddInstitutionDialog } from '../components/AddInstitutionDialog';
 import { InviteInstitutionDialog } from '../components/InviteInstitutionDialog';
@@ -175,6 +176,11 @@ export function PlatformInstitutionsPage() {
         ) : (
           r.name
         ),
+    },
+    {
+      key: 'contactPerson',
+      label: 'איש קשר',
+      render: (r) => <ContactPersonPopover contact={r.contactPerson} />,
     },
     {
       key: 'status',

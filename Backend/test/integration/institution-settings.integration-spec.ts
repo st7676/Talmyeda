@@ -43,6 +43,7 @@ describe('Institution settings — ObjectId cast regression (spec 46-47, 69)', (
         institutionName: 'Regression Test School',
         adminUsername: 'regression-admin',
         adminPassword: 'testpass123',
+        contactPerson: { name: 'Initial Contact' },
       })
       .expect(201);
     const registered = responseData<{ institutionId: string }>(registerRes);
@@ -59,10 +60,14 @@ describe('Institution settings — ObjectId cast regression (spec 46-47, 69)', (
       .get('/institutions/me')
       .set('Authorization', `Bearer ${accessToken}`)
       .expect(200);
-    const me = responseData<{ settings: unknown }>(meRes);
+    const me = responseData<{
+      settings: unknown;
+      institution: { contactPerson: { name: string } };
+    }>(meRes);
 
     // This is the exact assertion that failed before the fix.
     expect(me.settings).not.toBeNull();
+    expect(me.institution.contactPerson).toEqual({ name: 'Initial Contact' });
     expect(me.settings).toMatchObject({
       participantUserMode: 'optional',
       selfRegistrationEnabled: false,
@@ -90,6 +95,48 @@ describe('Institution settings — ObjectId cast regression (spec 46-47, 69)', (
       updateRes,
     );
     expect(updated.selfRegistrationEnabled).toBe(true);
+  });
+
+  it('saves the contact person and returns it from GET /institutions/me', async () => {
+    const server = app.getHttpServer();
+
+    const loginRes = await request(server)
+      .post('/auth/login')
+      .send({ username: 'regression-admin', password: 'testpass123' })
+      .expect(200);
+    const { accessToken } = responseData<{ accessToken: string }>(loginRes);
+    const auth = `Bearer ${accessToken}`;
+    const contactPerson = {
+      name: 'Dana Cohen',
+      role: 'Secretary',
+      phone: '050-0000000',
+      email: 'dana@example.com',
+    };
+
+    await request(server)
+      .put('/institutions/contact-person')
+      .set('Authorization', auth)
+      .send(contactPerson)
+      .expect(200);
+
+    const meRes = await request(server)
+      .get('/institutions/me')
+      .set('Authorization', auth)
+      .expect(200);
+    const me = responseData<{ institution: { contactPerson: unknown } }>(meRes);
+    expect(me.institution.contactPerson).toEqual(contactPerson);
+
+    await request(server)
+      .put('/institutions/contact-person')
+      .set('Authorization', auth)
+      .send({ name: '', email: 'not-an-email' })
+      .expect(400);
+
+    await request(server)
+      .put('/institutions/contact-person')
+      .set('Authorization', auth)
+      .send({ ...contactPerson, institutionId: '000000000000000000000000' })
+      .expect(400);
   });
 
   it('institutionId is stored as a real BSON ObjectId, not a string', async () => {

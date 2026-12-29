@@ -13,6 +13,8 @@ import { UsersService } from '../users/users.service';
 import { ClaimInviteDto } from './dto/claim-invite.dto';
 import { InviteInstitutionDto } from './dto/invite-institution.dto';
 import { CreateInstitutionDto } from './dto/create-institution.dto';
+import { RegisterInstitutionDto } from './dto/register-institution.dto';
+import { ContactPersonDto } from './dto/contact-person.dto';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import { Institution, InstitutionDocument } from './schemas/institution.schema';
 import {
@@ -52,11 +54,12 @@ export class InstitutionsService {
    * separate approval step is needed.
    */
   async register(
-    dto: CreateInstitutionDto,
+    dto: CreateInstitutionDto | RegisterInstitutionDto,
     status: InstitutionStatus = InstitutionStatus.Pending,
   ): Promise<{ institutionId: string; status: InstitutionStatus }> {
     const institution = await this.institutionModel.create({
       name: dto.institutionName,
+      ...('contactPerson' in dto ? { contactPerson: dto.contactPerson } : {}),
       status,
     });
 
@@ -356,6 +359,20 @@ export class InstitutionsService {
         'SETTINGS_NOT_FOUND',
       );
     return settings;
+  }
+
+  /** PUT /institutions/contact-person. Replaces the whole contact person. */
+  async updateContactPerson(institutionId: string, dto: ContactPersonDto) {
+    const institution = await this.institutionModel
+      .findOneAndUpdate(
+        { _id: institutionId, isDeleted: false },
+        { $set: { contactPerson: dto } },
+        { new: true, runValidators: true },
+      )
+      .exec();
+    if (!institution)
+      throw AppError.notFound('Institution not found', 'INSTITUTION_NOT_FOUND');
+    return institution;
   }
 
   // ---- Platform-level operations (SUPER_ADMIN only). Spec section 69.1. ----

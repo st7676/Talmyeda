@@ -243,6 +243,7 @@ cast אוטומטי לפי סוג השדה בסכימה (string↔ObjectId). **`
 
 | תאריך | מפתחת/סשן | מה נעשה | סטטוס בסיום |
 |-------|-----------|---------|-------------|
+| 2026-12-29 | Copilot | איש קשר למוסד: פרטי קשר אופציונליים בסכימה, עדכון מאובטח ע"י מנהל, עמודת מנהל-על עם חלונית ופרטי קשר גם ב-GET; build/lint/test/integration עברו (lint Frontend עם אזהרות קיימות); ללא commit/push | ✅ הושלם |
 | 2026-07-24 | Claude (Miryam) | סקיל שיטת עבודה + PROGRESS + תשתית common + Auth/Users/Institution בסיסי | ✅ נדחף |
 | 2026-07-24 | Claude (Miryam) | CASL Ability Factory+Guard, Groups, Participants (+group/self scoping), Staff, ParticipantGroup, StaffGroup | ✅ נדחף |
 | 2026-07-26 | Claude (Miryam) | RegistrationRequest — submit (public) + list/approve/reject (Admin), יצירת Participant+User אופציונלי באישור | ✅ נדחף |

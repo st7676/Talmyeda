@@ -58,6 +58,33 @@ describe('PlatformInstitutionsPage', () => {
     expect(screen.getByRole('button', { name: 'השהיה' })).toBeInTheDocument()
   })
 
+  it('shows the institution contact details in a popover', async () => {
+    listOf([
+      institution({
+        contactPerson: {
+          name: 'דנה כהן',
+          role: 'מזכירה',
+          phone: '050-0000000',
+          email: 'dana@example.com',
+        },
+      }),
+    ])
+    const user = userEvent.setup()
+    renderWithProviders(<PlatformInstitutionsPage />)
+
+    await user.click(await screen.findByRole('button', { name: 'דנה כהן' }))
+
+    expect(screen.getByText('תפקיד: מזכירה')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '050-0000000' })).toHaveAttribute(
+      'href',
+      'tel:050-0000000',
+    )
+    expect(screen.getByRole('link', { name: 'dana@example.com' })).toHaveAttribute(
+      'href',
+      'mailto:dana@example.com',
+    )
+  })
+
   it('resend calls the API for that institution and warns when SMTP is not configured', async () => {
     listOf([institution({ _id: 'inv', status: InstitutionStatus.Invited, inviteEmail: 'a@b.co' })])
     api.resendInvite.mockResolvedValue({ sent: true, mode: 'log' })

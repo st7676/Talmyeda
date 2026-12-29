@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { InstitutionStatus } from '../../../common/enums';
+import { ContactPerson, ContactPersonSchema } from './contact-person.schema';
 
 export type InstitutionDocument = HydratedDocument<Institution>;
 
@@ -9,6 +10,9 @@ export type InstitutionDocument = HydratedDocument<Institution>;
 export class Institution {
   @Prop({ required: true, trim: true })
   name: string;
+
+  @Prop({ type: ContactPersonSchema, default: null })
+  contactPerson: ContactPerson | null;
 
   @Prop({
     type: String,

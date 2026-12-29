@@ -7,6 +7,7 @@ import { AppError } from '../../common/errors/app-error';
 import type { AuthenticatedUser } from '../../common/interfaces';
 import { InstitutionsService } from './institutions.service';
 import { ClaimInviteDto } from './dto/claim-invite.dto';
+import { ContactPersonDto } from './dto/contact-person.dto';
 import { RegisterInstitutionDto } from './dto/register-institution.dto';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 
@@ -69,6 +70,19 @@ export class InstitutionsController {
     @Body() dto: UpdateSettingsDto,
   ) {
     return this.institutionsService.updateSettings(
+      this.requireInstitution(admin),
+      dto,
+    );
+  }
+
+  /** PUT /institutions/contact-person. Administrator only. */
+  @Roles(Role.Admin)
+  @Put('contact-person')
+  updateContactPerson(
+    @CurrentUser() admin: AuthenticatedUser,
+    @Body() dto: ContactPersonDto,
+  ) {
+    return this.institutionsService.updateContactPerson(
       this.requireInstitution(admin),
       dto,
     );

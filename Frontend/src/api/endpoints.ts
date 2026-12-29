@@ -9,6 +9,7 @@ import type {
   FieldDefinition,
   FieldOption,
   Institution,
+  ContactPerson,
   InstitutionMe,
   InstitutionSettings,
   CustomFieldValue,
@@ -61,6 +62,8 @@ export const institutionsApi = {
       .then((r) => r.data.data),
   /** GET /institutions/me returns { institution, settings } — nested, not a flat Institution. */
   me: () => api.get<{ data: InstitutionMe }>('/institutions/me').then((r) => r.data.data),
+  updateContactPerson: (contact: ContactPerson) =>
+    api.put('/institutions/contact-person', contact).then((r) => r.data.data),
   updateSettings: (body: {
     participantUserMode?: ParticipantUserMode;
     selfRegistrationEnabled?: boolean;

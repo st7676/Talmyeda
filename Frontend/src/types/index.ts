@@ -191,12 +191,20 @@ export interface FieldOption {
   updatedAt: string;
 }
 
+export interface ContactPerson {
+  name: string;
+  role?: string;
+  phone?: string;
+  email?: string;
+}
+
 export interface Institution {
   _id: string;
   name: string;
   status: InstitutionStatus;
   /** Set while status is Invited: who the personal link was emailed to. */
   inviteEmail?: string | null;
+  contactPerson?: ContactPerson | null;
   createdAt: string;
   updatedAt: string;
 }

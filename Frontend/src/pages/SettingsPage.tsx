@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import Paper from '@mui/material/Paper';
@@ -16,7 +16,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import { institutionsApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
 import { useNotify } from '../context/NotificationContext';
-import { ParticipantUserMode } from '../types';
+import { ParticipantUserMode, type ContactPerson } from '../types';
 import { getPublicAppUrl } from '../utils/publicAppUrl';
 
 interface SettingsForm {
@@ -40,6 +40,8 @@ export function SettingsPage() {
   const [institutionName, setInstitutionName] = useState('');
   const [institutionId, setInstitutionId] = useState('');
   const [form, setForm] = useState<SettingsForm>(defaults);
+  const [contact, setContact] = useState<ContactPerson>({ name: '' });
+  const [savingContact, setSavingContact] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -49,6 +51,7 @@ export function SettingsPage() {
       .then(({ institution, settings }) => {
         setInstitutionName(institution.name);
         setInstitutionId(institution._id);
+        if (institution.contactPerson) setContact(institution.contactPerson);
         // Bug fixed here: GET /institutions/me returns { institution, settings }
         // (nested), not a flat Institution object. This page was silently
         // ignoring the real `settings` and always showing/saving hardcoded
@@ -90,6 +93,24 @@ export function SettingsPage() {
       notify(getErrorMessage(err), 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSaveContact = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingContact(true);
+    try {
+      await institutionsApi.updateContactPerson({
+        name: contact.name.trim(),
+        role: contact.role?.trim() || undefined,
+        phone: contact.phone?.trim() || undefined,
+        email: contact.email?.trim() || undefined,
+      });
+      notify('איש הקשר נשמר', 'success');
+    } catch (err) {
+      notify(getErrorMessage(err), 'error');
+    } finally {
+      setSavingContact(false);
     }
   };
 
@@ -173,6 +194,42 @@ export function SettingsPage() {
             כאתר רגיל (לא רק כתוכנת דסקטופ).
           </Alert>
         )}
+      </Paper>
+      <Paper component="form" onSubmit={handleSaveContact} sx={{ p: 3, mb: 3 }}>
+        <Stack spacing={2}>
+          <Typography variant="h6">איש קשר</Typography>
+          <TextField
+            label="שם"
+            value={contact.name}
+            onChange={(e) => setContact({ ...contact, name: e.target.value })}
+            required
+          />
+          <TextField
+            label="תפקיד"
+            value={contact.role ?? ''}
+            onChange={(e) => setContact({ ...contact, role: e.target.value })}
+          />
+          <TextField
+            label="טלפון"
+            type="tel"
+            value={contact.phone ?? ''}
+            onChange={(e) => setContact({ ...contact, phone: e.target.value })}
+          />
+          <TextField
+            label='דוא"ל'
+            type="email"
+            value={contact.email ?? ''}
+            onChange={(e) => setContact({ ...contact, email: e.target.value })}
+          />
+          <Button
+            type="submit"
+            variant="contained"
+            disabled={savingContact}
+            sx={{ alignSelf: 'flex-start' }}
+          >
+            שמירת איש קשר
+          </Button>
+        </Stack>
       </Paper>
       <Paper sx={{ p: 3 }}>
         <Stack spacing={3}>

@@ -1,5 +1,7 @@
-import { IsOptional, IsString } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsOptional, IsString, ValidateNested } from 'class-validator';
 import { CreateInstitutionDto } from './create-institution.dto';
+import { ContactPersonDto } from './contact-person.dto';
 
 /** Public institution self-registration. Spec section 69. */
 export class RegisterInstitutionDto extends CreateInstitutionDto {
@@ -11,4 +13,9 @@ export class RegisterInstitutionDto extends CreateInstitutionDto {
   @IsOptional()
   @IsString()
   website?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ContactPersonDto)
+  contactPerson?: ContactPersonDto;
 }
