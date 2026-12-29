@@ -6,14 +6,14 @@ export class ContactPerson {
   @Prop({ required: true, trim: true })
   name: string;
 
-  @Prop({ trim: true })
-  role?: string;
+  @Prop({ required: true, trim: true })
+  role: string;
 
-  @Prop({ trim: true })
-  phone?: string;
+  @Prop({ required: true, trim: true })
+  phone: string;
 
-  @Prop({ trim: true })
-  email?: string;
+  @Prop({ required: true, trim: true })
+  email: string;
 }
 
 export const ContactPersonSchema = SchemaFactory.createForClass(ContactPerson);

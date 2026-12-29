@@ -1,4 +1,12 @@
-import { IsString, MinLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  IsDefined,
+  IsString,
+  MinLength,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
+import { ContactPersonDto } from './contact-person.dto';
 
 /**
  * Institution + first Administrator. Used as-is by the SUPER_ADMIN's direct
@@ -15,4 +23,12 @@ export class CreateInstitutionDto {
   @IsString()
   @MinLength(8)
   adminPassword: string;
+
+  @ValidateIf(
+    (dto: CreateInstitutionDto & { website?: string }) => !dto.website,
+  )
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => ContactPersonDto)
+  contactPerson: ContactPersonDto;
 }

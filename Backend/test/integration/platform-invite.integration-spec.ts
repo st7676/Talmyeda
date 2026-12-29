@@ -65,11 +65,23 @@ describe('Platform — personal invitation links for institutions', () => {
     await stopTestMongo();
   });
 
-  const invite = (body: Record<string, unknown>) =>
+  const invite = (body: Record<string, unknown>, includeContactPerson = true) =>
     request(server)
       .post('/platform/institutions/invite')
       .set('Authorization', `Bearer ${superToken}`)
-      .send(body);
+      .send(
+        includeContactPerson
+          ? {
+              ...body,
+              contactPerson: {
+                name: 'Invitation Contact',
+                role: 'Owner',
+                phone: '050-0000000',
+                email: body.email,
+              },
+            }
+          : body,
+      );
 
   /** Pulls the personal token out of the last email that was sent. */
   const lastToken = (): string => {
@@ -105,10 +117,21 @@ describe('Platform — personal invitation links for institutions', () => {
       .set('Authorization', `Bearer ${superToken}`)
       .expect(200);
     const items = responseData<{
-      items: { _id: string; status: string; inviteTokenHash?: string }[];
+      items: {
+        _id: string;
+        status: string;
+        inviteTokenHash?: string;
+        contactPerson?: unknown;
+      }[];
     }>(list).items;
     const row = items.find((i) => i._id === body.institutionId);
     expect(row?.status).toBe('Invited');
+    expect(row?.contactPerson).toEqual({
+      name: 'Invitation Contact',
+      role: 'Owner',
+      phone: '050-0000000',
+      email: 'school@example.com',
+    });
     // The token hash must never leave the server.
     expect(row?.inviteTokenHash).toBeUndefined();
   });
@@ -257,6 +280,23 @@ describe('Platform — personal invitation links for institutions', () => {
     await invite({ email: 'not-an-email', institutionName: 'X' }).expect(400);
     await invite({ email: 'x@example.com' }).expect(400);
     await invite({ email: 'x@example.com', institutionName: '' }).expect(400);
+    await invite(
+      { email: 'x@example.com', institutionName: 'X' },
+      false,
+    ).expect(400);
+    await invite(
+      {
+        email: 'x@example.com',
+        institutionName: 'X',
+        contactPerson: {
+          name: 'Contact',
+          role: '',
+          phone: '050-0000000',
+          email: 'x@example.com',
+        },
+      },
+      false,
+    ).expect(400);
     expect(sendSpy).not.toHaveBeenCalled();
   });
 
@@ -272,6 +312,12 @@ describe('Platform — personal invitation links for institutions', () => {
         institutionName: 'Plain Admin School',
         adminUsername: 'plain-admin',
         adminPassword: 'testpass123',
+        contactPerson: {
+          name: 'Plain Contact',
+          role: 'Administrator',
+          phone: '050-0000000',
+          email: 'plain@example.com',
+        },
       })
       .expect(201);
     await connection.db

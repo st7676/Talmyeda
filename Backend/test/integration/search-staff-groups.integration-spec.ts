@@ -25,11 +25,19 @@ describe('Free-text search — Staff & Groups (spec 72, 85)', () => {
     app = await bootstrapTestApp();
     server = app.getHttpServer();
 
-    await request(server).post('/institutions/register').send({
-      institutionName: 'Search School',
-      adminUsername: 'search-admin',
-      adminPassword: 'testpass123',
-    });
+    await request(server)
+      .post('/institutions/register')
+      .send({
+        institutionName: 'Search School',
+        adminUsername: 'search-admin',
+        adminPassword: 'testpass123',
+        contactPerson: {
+          name: 'Test Contact',
+          role: 'Administrator',
+          phone: '050-0000000',
+          email: 'search-admin@example.com',
+        },
+      });
     const loginRes = await request(server)
       .post('/auth/login')
       .send({ username: 'search-admin', password: 'testpass123' });

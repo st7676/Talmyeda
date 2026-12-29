@@ -9,6 +9,7 @@ import Alert from '@mui/material/Alert';
 import CircularProgress from '@mui/material/CircularProgress';
 import { platformApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
+import type { ContactPerson } from '../types';
 
 interface Props {
   open: boolean;
@@ -21,12 +22,19 @@ interface Props {
 export function InviteInstitutionDialog({ open, onClose, onSent }: Props) {
   const [email, setEmail] = useState('');
   const [institutionName, setInstitutionName] = useState('');
+  const [contactPerson, setContactPerson] = useState<ContactPerson>({
+    name: '',
+    role: '',
+    phone: '',
+    email: '',
+  });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const reset = () => {
     setEmail('');
     setInstitutionName('');
+    setContactPerson({ name: '', role: '', phone: '', email: '' });
     setError(null);
   };
 
@@ -41,7 +49,17 @@ export function InviteInstitutionDialog({ open, onClose, onSent }: Props) {
     setError(null);
     setLoading(true);
     try {
-      const { mode } = await platformApi.inviteInstitution(email.trim(), institutionName.trim());
+      const contact = {
+        name: contactPerson.name.trim(),
+        role: contactPerson.role.trim(),
+        phone: contactPerson.phone.trim(),
+        email: email.trim(),
+      };
+      const { mode } = await platformApi.inviteInstitution(
+        email.trim(),
+        institutionName.trim(),
+        contact,
+      );
       reset();
       onSent(mode);
     } catch (err) {
@@ -69,10 +87,30 @@ export function InviteInstitutionDialog({ open, onClose, onSent }: Props) {
             required
           />
           <TextField
-            label="כתובת מייל של בעלי המוסד"
+            label='דוא"ל איש הקשר (לשם תישלח ההזמנה)'
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            required
+            slotProps={{ htmlInput: { dir: 'ltr' } }}
+          />
+          <TextField
+            label="שם איש הקשר"
+            value={contactPerson.name}
+            onChange={(e) => setContactPerson({ ...contactPerson, name: e.target.value })}
+            required
+          />
+          <TextField
+            label="תפקיד איש הקשר"
+            value={contactPerson.role}
+            onChange={(e) => setContactPerson({ ...contactPerson, role: e.target.value })}
+            required
+          />
+          <TextField
+            label="טלפון איש הקשר"
+            type="tel"
+            value={contactPerson.phone}
+            onChange={(e) => setContactPerson({ ...contactPerson, phone: e.target.value })}
             required
             slotProps={{ htmlInput: { dir: 'ltr' } }}
           />

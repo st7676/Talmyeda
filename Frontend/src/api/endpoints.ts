@@ -42,10 +42,17 @@ export const institutionsApi = {
     institutionName: string,
     adminUsername: string,
     adminPassword: string,
+    contactPerson: ContactPerson,
     website = '',
   ) =>
     api
-      .post('/institutions/register', { institutionName, adminUsername, adminPassword, website })
+      .post('/institutions/register', {
+        institutionName,
+        adminUsername,
+        adminPassword,
+        contactPerson,
+        website,
+      })
       .then((r) => r.data.data),
   /** Which institution a personal invitation link is for (public). */
   getInvite: (token: string) =>
@@ -62,8 +69,6 @@ export const institutionsApi = {
       .then((r) => r.data.data),
   /** GET /institutions/me returns { institution, settings } — nested, not a flat Institution. */
   me: () => api.get<{ data: InstitutionMe }>('/institutions/me').then((r) => r.data.data),
-  updateContactPerson: (contact: ContactPerson) =>
-    api.put('/institutions/contact-person', contact).then((r) => r.data.data),
   updateSettings: (body: {
     participantUserMode?: ParticipantUserMode;
     selfRegistrationEnabled?: boolean;
@@ -83,22 +88,31 @@ export const platformApi = {
       .get<{ data: Paginated<Institution> }>('/platform/institutions', { params })
       .then((r) => r.data.data),
   /** SUPER_ADMIN adds an institution + its first admin directly; created Active (no approval step). */
-  createInstitution: (institutionName: string, adminUsername: string, adminPassword: string) =>
+  createInstitution: (
+    institutionName: string,
+    adminUsername: string,
+    adminPassword: string,
+    contactPerson: ContactPerson,
+  ) =>
     api
       .post<{ data: { institutionId: string; status: InstitutionStatus } }>(
         '/platform/institutions',
-        { institutionName, adminUsername, adminPassword },
+        { institutionName, adminUsername, adminPassword, contactPerson },
       )
       .then((r) => r.data.data),
   /**
    * Creates the institution (status Invited) and emails its owner a personal link.
    * mode 'log' = server has no SMTP configured, nothing was actually delivered.
    */
-  inviteInstitution: (email: string, institutionName: string) =>
+  inviteInstitution: (
+    email: string,
+    institutionName: string,
+    contactPerson: ContactPerson,
+  ) =>
     api
       .post<{ data: { sent: boolean; mode: 'smtp' | 'log'; institutionId: string } }>(
         '/platform/institutions/invite',
-        { email, institutionName },
+        { email, institutionName, contactPerson },
       )
       .then((r) => r.data.data),
   /** Fresh personal link for an institution that hasn't claimed its invitation yet. */

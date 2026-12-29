@@ -25,11 +25,19 @@ describe('Dynamic field sort/filter — Staff & Groups (spec 38-40)', () => {
     app = await bootstrapTestApp();
     server = app.getHttpServer();
 
-    await request(server).post('/institutions/register').send({
-      institutionName: 'Dynamic Sort School (Staff/Groups)',
-      adminUsername: 'sort-admin-2',
-      adminPassword: 'testpass123',
-    });
+    await request(server)
+      .post('/institutions/register')
+      .send({
+        institutionName: 'Dynamic Sort School (Staff/Groups)',
+        adminUsername: 'sort-admin-2',
+        adminPassword: 'testpass123',
+        contactPerson: {
+          name: 'Test Contact',
+          role: 'Administrator',
+          phone: '050-0000000',
+          email: 'sort-admin-2@example.com',
+        },
+      });
     const loginRes = await request(server)
       .post('/auth/login')
       .send({ username: 'sort-admin-2', password: 'testpass123' });

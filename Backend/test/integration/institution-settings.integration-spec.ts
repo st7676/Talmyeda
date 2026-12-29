@@ -43,7 +43,12 @@ describe('Institution settings — ObjectId cast regression (spec 46-47, 69)', (
         institutionName: 'Regression Test School',
         adminUsername: 'regression-admin',
         adminPassword: 'testpass123',
-        contactPerson: { name: 'Initial Contact' },
+        contactPerson: {
+          name: 'Initial Contact',
+          role: 'Administrator',
+          phone: '050-0000000',
+          email: 'initial@example.com',
+        },
       })
       .expect(201);
     const registered = responseData<{ institutionId: string }>(registerRes);
@@ -62,12 +67,24 @@ describe('Institution settings — ObjectId cast regression (spec 46-47, 69)', (
       .expect(200);
     const me = responseData<{
       settings: unknown;
-      institution: { contactPerson: { name: string } };
+      institution: {
+        contactPerson: {
+          name: string;
+          role: string;
+          phone: string;
+          email: string;
+        };
+      };
     }>(meRes);
 
     // This is the exact assertion that failed before the fix.
     expect(me.settings).not.toBeNull();
-    expect(me.institution.contactPerson).toEqual({ name: 'Initial Contact' });
+    expect(me.institution.contactPerson).toEqual({
+      name: 'Initial Contact',
+      role: 'Administrator',
+      phone: '050-0000000',
+      email: 'initial@example.com',
+    });
     expect(me.settings).toMatchObject({
       participantUserMode: 'optional',
       selfRegistrationEnabled: false,
@@ -97,46 +114,51 @@ describe('Institution settings — ObjectId cast regression (spec 46-47, 69)', (
     expect(updated.selfRegistrationEnabled).toBe(true);
   });
 
-  it('saves the contact person and returns it from GET /institutions/me', async () => {
+  it('requires complete contact person details during public registration', async () => {
     const server = app.getHttpServer();
 
-    const loginRes = await request(server)
+    await request(server)
+      .post('/institutions/register')
+      .send({
+        institutionName: 'Missing Contact School',
+        adminUsername: 'missing-contact-admin',
+        adminPassword: 'testpass123',
+      })
+      .expect(400);
+
+    await request(server)
+      .post('/institutions/register')
+      .send({
+        institutionName: 'Incomplete Contact School',
+        adminUsername: 'incomplete-contact-admin',
+        adminPassword: 'testpass123',
+        contactPerson: {
+          name: 'Contact',
+          role: '',
+          phone: '050-0000000',
+          email: 'contact@example.com',
+        },
+      })
+      .expect(400);
+  });
+
+  it('does not expose contact-person editing in institution settings', async () => {
+    const loginRes = await request(app.getHttpServer())
       .post('/auth/login')
       .send({ username: 'regression-admin', password: 'testpass123' })
       .expect(200);
     const { accessToken } = responseData<{ accessToken: string }>(loginRes);
-    const auth = `Bearer ${accessToken}`;
-    const contactPerson = {
-      name: 'Dana Cohen',
-      role: 'Secretary',
-      phone: '050-0000000',
-      email: 'dana@example.com',
-    };
 
-    await request(server)
+    await request(app.getHttpServer())
       .put('/institutions/contact-person')
-      .set('Authorization', auth)
-      .send(contactPerson)
-      .expect(200);
-
-    const meRes = await request(server)
-      .get('/institutions/me')
-      .set('Authorization', auth)
-      .expect(200);
-    const me = responseData<{ institution: { contactPerson: unknown } }>(meRes);
-    expect(me.institution.contactPerson).toEqual(contactPerson);
-
-    await request(server)
-      .put('/institutions/contact-person')
-      .set('Authorization', auth)
-      .send({ name: '', email: 'not-an-email' })
-      .expect(400);
-
-    await request(server)
-      .put('/institutions/contact-person')
-      .set('Authorization', auth)
-      .send({ ...contactPerson, institutionId: '000000000000000000000000' })
-      .expect(400);
+      .set('Authorization', `Bearer ${accessToken}`)
+      .send({
+        name: 'Dana Cohen',
+        role: 'Secretary',
+        phone: '050-0000000',
+        email: 'dana@example.com',
+      })
+      .expect(404);
   });
 
   it('institutionId is stored as a real BSON ObjectId, not a string', async () => {

@@ -10,6 +10,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Link from '@mui/material/Link';
 import { institutionsApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
+import type { ContactPerson } from '../types';
 
 /**
  * Two ways in:
@@ -28,6 +29,12 @@ export function RegisterInstitutionPage() {
   const [inviteError, setInviteError] = useState<string | null>(null);
 
   const [institutionName, setInstitutionName] = useState('');
+  const [contactPerson, setContactPerson] = useState<ContactPerson>({
+    name: '',
+    role: '',
+    phone: '',
+    email: '',
+  });
   const [adminUsername, setAdminUsername] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -64,7 +71,23 @@ export function RegisterInstitutionPage() {
       if (inviteToken) {
         await institutionsApi.claimInvite(inviteToken, adminUsername, adminPassword);
       } else {
-        await institutionsApi.register(institutionName, adminUsername, adminPassword, website);
+        const contact = {
+          name: contactPerson.name.trim(),
+          role: contactPerson.role.trim(),
+          phone: contactPerson.phone.trim(),
+          email: contactPerson.email.trim(),
+        };
+        if (Object.values(contact).some((value) => !value)) {
+          setError('יש למלא את כל פרטי איש הקשר');
+          return;
+        }
+        await institutionsApi.register(
+          institutionName,
+          adminUsername,
+          adminPassword,
+          contact,
+          website,
+        );
       }
       setDone(true);
     } catch (err) {
@@ -165,6 +188,38 @@ export function RegisterInstitutionPage() {
             autoFocus
             required
           />
+        )}
+        {!inviteToken && (
+          <>
+            <TextField
+              label="שם איש הקשר"
+              value={contactPerson.name}
+              onChange={(e) => setContactPerson({ ...contactPerson, name: e.target.value })}
+              required
+            />
+            <TextField
+              label="תפקיד איש הקשר"
+              value={contactPerson.role}
+              onChange={(e) => setContactPerson({ ...contactPerson, role: e.target.value })}
+              required
+            />
+            <TextField
+              label="טלפון איש הקשר"
+              type="tel"
+              value={contactPerson.phone}
+              onChange={(e) => setContactPerson({ ...contactPerson, phone: e.target.value })}
+              required
+              slotProps={{ htmlInput: { dir: 'ltr' } }}
+            />
+            <TextField
+              label='דוא"ל איש הקשר'
+              type="email"
+              value={contactPerson.email}
+              onChange={(e) => setContactPerson({ ...contactPerson, email: e.target.value })}
+              required
+              slotProps={{ htmlInput: { dir: 'ltr' } }}
+            />
+          </>
         )}
         <TextField
           label="שם משתמש למנהל"

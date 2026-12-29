@@ -37,6 +37,12 @@ describe('Registration approval — Admin can override the requested role', () =
         institutionName: 'Override School',
         adminUsername: 'override-admin',
         adminPassword: 'testpass123',
+        contactPerson: {
+          name: 'Test Contact',
+          role: 'Administrator',
+          phone: '050-0000000',
+          email: 'override-admin@example.com',
+        },
       })
       .expect(201);
     institutionId = responseData<{ institutionId: string }>(reg).institutionId;

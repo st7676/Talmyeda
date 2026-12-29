@@ -23,6 +23,12 @@ describe('Platform — SUPER_ADMIN adds an institution directly', () => {
     institutionName: 'Direct Add School',
     adminUsername: 'direct-admin',
     adminPassword: 'testpass123',
+    contactPerson: {
+      name: 'Direct Contact',
+      role: 'Administrator',
+      phone: '050-0000000',
+      email: 'direct@example.com',
+    },
   };
 
   beforeAll(async () => {
@@ -67,7 +73,29 @@ describe('Platform — SUPER_ADMIN adds an institution directly', () => {
       .set('Authorization', `Bearer ${superToken}`)
       .send(body)
       .expect(201);
-    expect(responseData<{ status: string }>(res).status).toBe('Active');
+    const created = responseData<{ institutionId: string; status: string }>(
+      res,
+    );
+    expect(created.status).toBe('Active');
+
+    const listRes = await request(server)
+      .get('/platform/institutions?status=Active')
+      .set('Authorization', `Bearer ${superToken}`)
+      .expect(200);
+    const items = responseData<{
+      items: {
+        _id: string;
+        contactPerson: {
+          name: string;
+          role: string;
+          phone: string;
+          email: string;
+        };
+      }[];
+    }>(listRes).items;
+    expect(
+      items.find((item) => item._id === created.institutionId)?.contactPerson,
+    ).toEqual(body.contactPerson);
 
     await request(server)
       .post('/auth/login')
@@ -104,6 +132,28 @@ describe('Platform — SUPER_ADMIN adds an institution directly', () => {
       .post('/platform/institutions')
       .set('Authorization', `Bearer ${superToken}`)
       .send({ ...body, adminUsername: 'x', adminPassword: 'short' })
+      .expect(400);
+  });
+
+  it('requires complete contact details when directly adding an institution', async () => {
+    const bodyWithoutContact = {
+      institutionName: body.institutionName,
+      adminUsername: body.adminUsername,
+      adminPassword: body.adminPassword,
+    };
+    await request(server)
+      .post('/platform/institutions')
+      .set('Authorization', `Bearer ${superToken}`)
+      .send(bodyWithoutContact)
+      .expect(400);
+
+    await request(server)
+      .post('/platform/institutions')
+      .set('Authorization', `Bearer ${superToken}`)
+      .send({
+        ...body,
+        contactPerson: { ...body.contactPerson, role: '' },
+      })
       .expect(400);
   });
 });

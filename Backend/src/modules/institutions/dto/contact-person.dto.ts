@@ -1,10 +1,4 @@
-import {
-  IsEmail,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
 export class ContactPersonDto {
   @IsString()
@@ -12,17 +6,17 @@ export class ContactPersonDto {
   @MaxLength(100)
   name: string;
 
-  @IsOptional()
   @IsString()
+  @IsNotEmpty()
   @MaxLength(100)
-  role?: string;
+  role: string;
 
-  @IsOptional()
   @IsString()
+  @IsNotEmpty()
   @MaxLength(30)
-  phone?: string;
+  phone: string;
 
-  @IsOptional()
   @IsEmail()
-  email?: string;
+  @MaxLength(254)
+  email: string;
 }

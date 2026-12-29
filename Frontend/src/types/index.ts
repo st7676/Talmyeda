@@ -193,9 +193,9 @@ export interface FieldOption {
 
 export interface ContactPerson {
   name: string;
-  role?: string;
-  phone?: string;
-  email?: string;
+  role: string;
+  phone: string;
+  email: string;
 }
 
 export interface Institution {

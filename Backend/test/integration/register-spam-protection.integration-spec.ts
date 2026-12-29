@@ -20,6 +20,12 @@ describe('Institution registration — spam protection', () => {
     institutionName: `Spam Test School ${n}`,
     adminUsername: `spam-admin-${n}`,
     adminPassword: 'testpass123',
+    contactPerson: {
+      name: `Contact ${n}`,
+      role: 'Administrator',
+      phone: '050-0000000',
+      email: `contact-${n}@example.com`,
+    },
   });
 
   beforeAll(async () => {
@@ -34,9 +40,15 @@ describe('Institution registration — spam protection', () => {
   });
 
   it('silently drops a request whose honeypot field is filled (no institution created)', async () => {
+    const { institutionName, adminUsername, adminPassword } = valid(0);
     const res = await request(server)
       .post('/institutions/register')
-      .send({ ...valid(0), website: 'http://spam.example' })
+      .send({
+        institutionName,
+        adminUsername,
+        adminPassword,
+        website: 'http://spam.example',
+      })
       .expect(201);
     expect(responseData<{ status: string }>(res).status).toBe('Pending');
 

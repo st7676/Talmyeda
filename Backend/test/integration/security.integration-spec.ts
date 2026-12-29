@@ -31,11 +31,19 @@ describe('Security — tenant isolation, auth, and role enforcement (spec 91-93,
     institutionName: string,
     adminUsername: string,
   ): Promise<string> {
-    await request(server).post('/institutions/register').send({
-      institutionName,
-      adminUsername,
-      adminPassword: 'testpass123',
-    });
+    await request(server)
+      .post('/institutions/register')
+      .send({
+        institutionName,
+        adminUsername,
+        adminPassword: 'testpass123',
+        contactPerson: {
+          name: 'Test Contact',
+          role: 'Administrator',
+          phone: '050-0000000',
+          email: `${adminUsername}@example.com`,
+        },
+      });
     const loginRes = await request(server)
       .post('/auth/login')
       .send({ username: adminUsername, password: 'testpass123' });

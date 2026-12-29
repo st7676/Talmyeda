@@ -23,11 +23,19 @@ describe('Participants + Groups — cross-collection ObjectId matching (spec 71-
     app = await bootstrapTestApp();
 
     const server = app.getHttpServer();
-    await request(server).post('/institutions/register').send({
-      institutionName: 'Chain Test School',
-      adminUsername: 'chain-admin',
-      adminPassword: 'testpass123',
-    });
+    await request(server)
+      .post('/institutions/register')
+      .send({
+        institutionName: 'Chain Test School',
+        adminUsername: 'chain-admin',
+        adminPassword: 'testpass123',
+        contactPerson: {
+          name: 'Test Contact',
+          role: 'Administrator',
+          phone: '050-0000000',
+          email: 'chain-admin@example.com',
+        },
+      });
     const loginRes = await request(server)
       .post('/auth/login')
       .send({ username: 'chain-admin', password: 'testpass123' });
