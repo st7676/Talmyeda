@@ -21,6 +21,21 @@ async function fillAdminFields(user: ReturnType<typeof userEvent.setup>, passwor
   await user.type(screen.getByLabelText(/אימות סיסמה/), password)
 }
 
+function fillContactFields() {
+  fireEvent.change(screen.getByLabelText(/שם איש הקשר/), {
+    target: { value: 'דנה כהן' },
+  })
+  fireEvent.change(screen.getByLabelText(/תפקיד איש הקשר/), {
+    target: { value: 'מנהלת' },
+  })
+  fireEvent.change(screen.getByLabelText(/טלפון איש הקשר/), {
+    target: { value: '050-0000000' },
+  })
+  fireEvent.change(screen.getByLabelText(/דוא"ל איש הקשר/), {
+    target: { value: 'dana@example.com' },
+  })
+}
+
 describe('RegisterInstitutionPage — open registration (/register)', () => {
   beforeEach(() => {
     api.register.mockResolvedValue({})
@@ -31,11 +46,23 @@ describe('RegisterInstitutionPage — open registration (/register)', () => {
     renderWithProviders(<RegisterInstitutionPage />, '/register')
 
     await user.type(screen.getByLabelText(/שם המוסד/), 'בית ספר')
+    fillContactFields()
     await fillAdminFields(user)
     await user.click(screen.getByRole('button', { name: 'רישום מוסד' }))
 
     await waitFor(() =>
-      expect(api.register).toHaveBeenCalledWith('בית ספר', 'the-admin', 'longenough1', ''),
+      expect(api.register).toHaveBeenCalledWith(
+        'בית ספר',
+        'the-admin',
+        'longenough1',
+        {
+          name: 'דנה כהן',
+          role: 'מנהלת',
+          phone: '050-0000000',
+          email: 'dana@example.com',
+        },
+        '',
+      ),
     )
     expect(await screen.findByText('הבקשה נשלחה בהצלחה')).toBeInTheDocument()
     expect(api.getInvite).not.toHaveBeenCalled()
@@ -46,6 +73,7 @@ describe('RegisterInstitutionPage — open registration (/register)', () => {
     renderWithProviders(<RegisterInstitutionPage />, '/register')
 
     await user.type(screen.getByLabelText(/שם המוסד/), 'X')
+    fillContactFields()
     await fillAdminFields(user, 'short')
     await user.click(screen.getByRole('button', { name: 'רישום מוסד' }))
 
@@ -58,12 +86,24 @@ describe('RegisterInstitutionPage — open registration (/register)', () => {
     renderWithProviders(<RegisterInstitutionPage />, '/register')
 
     await user.type(screen.getByLabelText(/שם המוסד/), 'X')
+    fillContactFields()
     await user.type(screen.getByLabelText(/שם משתמש למנהל/), 'a')
     await user.type(screen.getByLabelText(/^סיסמה/), 'longenough1')
     await user.type(screen.getByLabelText(/אימות סיסמה/), 'different123')
     await user.click(screen.getByRole('button', { name: 'רישום מוסד' }))
 
     expect(await screen.findByText('אימות הסיסמה אינו תואם')).toBeInTheDocument()
+    expect(api.register).not.toHaveBeenCalled()
+  })
+
+  it('requires complete contact details before submitting registration', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<RegisterInstitutionPage />, '/register')
+
+    await user.type(screen.getByLabelText(/שם המוסד/), 'בית ספר')
+    await fillAdminFields(user)
+    await user.click(screen.getByRole('button', { name: 'רישום מוסד' }))
+
     expect(api.register).not.toHaveBeenCalled()
   })
 
@@ -77,6 +117,7 @@ describe('RegisterInstitutionPage — open registration (/register)', () => {
     expect(honeypot?.closest('[aria-hidden="true"]')).not.toBeNull()
 
     await user.type(screen.getByLabelText(/שם המוסד/), 'Spam Inc')
+    fillContactFields()
     await fillAdminFields(user)
     fireEvent.change(honeypot as HTMLInputElement, { target: { value: 'http://spam.example' } })
     await user.click(screen.getByRole('button', { name: 'רישום מוסד' }))
@@ -86,6 +127,12 @@ describe('RegisterInstitutionPage — open registration (/register)', () => {
         'Spam Inc',
         'the-admin',
         'longenough1',
+        {
+          name: 'דנה כהן',
+          role: 'מנהלת',
+          phone: '050-0000000',
+          email: 'dana@example.com',
+        },
         'http://spam.example',
       ),
     )

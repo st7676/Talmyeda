@@ -20,7 +20,10 @@ describe('InviteInstitutionDialog', () => {
 
   async function fill(user: ReturnType<typeof userEvent.setup>) {
     await user.type(screen.getByLabelText(/שם המוסד/), ' גימנסיה ')
-    await user.type(screen.getByLabelText(/כתובת מייל/), ' owner@example.com ')
+    await user.type(screen.getByLabelText(/דוא"ל איש הקשר/), ' owner@example.com ')
+    await user.type(screen.getByLabelText(/שם איש הקשר/), 'דנה כהן')
+    await user.type(screen.getByLabelText(/תפקיד איש הקשר/), 'מנהלת')
+    await user.type(screen.getByLabelText(/טלפון איש הקשר/), '050-0000000')
   }
 
   it('invites with trimmed name + email and passes the delivery mode on', async () => {
@@ -32,7 +35,16 @@ describe('InviteInstitutionDialog', () => {
     await user.click(screen.getByRole('button', { name: 'שליחה' }))
 
     await waitFor(() =>
-      expect(api.inviteInstitution).toHaveBeenCalledWith('owner@example.com', 'גימנסיה'),
+      expect(api.inviteInstitution).toHaveBeenCalledWith(
+        'owner@example.com',
+        'גימנסיה',
+        {
+          name: 'דנה כהן',
+          role: 'מנהלת',
+          phone: '050-0000000',
+          email: 'owner@example.com',
+        },
+      ),
     )
     expect(onSent).toHaveBeenCalledWith('smtp')
   })
@@ -48,7 +60,7 @@ describe('InviteInstitutionDialog', () => {
     await waitFor(() => expect(onSent).toHaveBeenCalledWith('log'))
   })
 
-  it('requires both fields (empty form does not call the API)', async () => {
+  it('requires institution and contact details (empty form does not call the API)', async () => {
     const user = userEvent.setup()
     render(<InviteInstitutionDialog open onClose={onClose} onSent={onSent} />)
     await user.click(screen.getByRole('button', { name: 'שליחה' }))

@@ -56,6 +56,12 @@ describe('RegistrationRequest — dynamic field validation on submit (spec 13, 2
         institutionName: 'Self-Registration School',
         adminUsername: 'reg-admin',
         adminPassword: 'testpass123',
+        contactPerson: {
+          name: 'Test Contact',
+          role: 'Administrator',
+          phone: '050-0000000',
+          email: 'reg-admin@example.com',
+        },
       });
     institutionId = responseData<{ institutionId: string }>(
       registerRes,

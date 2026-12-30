@@ -28,11 +28,19 @@ describe('Dynamic field sort/filter — aggregation pipeline (spec 38-40)', () =
     app = await bootstrapTestApp();
     server = app.getHttpServer();
 
-    await request(server).post('/institutions/register').send({
-      institutionName: 'Dynamic Sort School',
-      adminUsername: 'sort-admin',
-      adminPassword: 'testpass123',
-    });
+    await request(server)
+      .post('/institutions/register')
+      .send({
+        institutionName: 'Dynamic Sort School',
+        adminUsername: 'sort-admin',
+        adminPassword: 'testpass123',
+        contactPerson: {
+          name: 'Test Contact',
+          role: 'Administrator',
+          phone: '050-0000000',
+          email: 'sort-admin@example.com',
+        },
+      });
     const loginRes = await request(server)
       .post('/auth/login')
       .send({ username: 'sort-admin', password: 'testpass123' });
