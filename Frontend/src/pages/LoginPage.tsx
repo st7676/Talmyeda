@@ -11,6 +11,7 @@ import Divider from '@mui/material/Divider';
 import Link from '@mui/material/Link';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../api/client';
+import { PasswordField } from '../components/PasswordField';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -56,9 +57,8 @@ export function LoginPage() {
             autoFocus
             required
           />
-          <TextField
+          <PasswordField
             label="סיסמה"
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required

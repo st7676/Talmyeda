@@ -10,6 +10,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import { platformApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
 import type { ContactPerson } from '../types';
+import { PasswordField } from './PasswordField';
 
 interface Props {
   open: boolean;
@@ -124,9 +125,8 @@ export function AddInstitutionDialog({ open, onClose, onCreated }: Props) {
             onChange={(e) => setAdminUsername(e.target.value)}
             required
           />
-          <TextField
+          <PasswordField
             label="סיסמה למנהל"
-            type="password"
             value={adminPassword}
             onChange={(e) => setAdminPassword(e.target.value)}
             required

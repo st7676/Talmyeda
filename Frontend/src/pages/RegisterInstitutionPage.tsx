@@ -11,6 +11,7 @@ import Link from '@mui/material/Link';
 import { institutionsApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
 import type { ContactPerson } from '../types';
+import { PasswordField } from '../components/PasswordField';
 
 /**
  * Two ways in:
@@ -228,17 +229,15 @@ export function RegisterInstitutionPage() {
           autoFocus={!!inviteToken}
           required
         />
-        <TextField
+        <PasswordField
           label="סיסמה"
-          type="password"
           value={adminPassword}
           onChange={(e) => setAdminPassword(e.target.value)}
           required
           helperText="לפחות 8 תווים"
         />
-        <TextField
+        <PasswordField
           label="אימות סיסמה"
-          type="password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           required

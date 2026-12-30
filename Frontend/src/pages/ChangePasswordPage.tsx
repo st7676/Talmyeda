@@ -2,13 +2,13 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
-import TextField from '@mui/material/TextField';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import Alert from '@mui/material/Alert';
 import { usersApi } from '../api/endpoints';
 import { getErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { PasswordField } from '../components/PasswordField';
 
 export function ChangePasswordPage() {
   const navigate = useNavigate();
@@ -53,24 +53,21 @@ export function ChangePasswordPage() {
         </Typography>
         <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {error && <Alert severity="error">{error}</Alert>}
-          <TextField
+          <PasswordField
             label="סיסמה נוכחית"
-            type="password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             required
           />
-          <TextField
+          <PasswordField
             label="סיסמה חדשה"
-            type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             required
             helperText="לפחות 8 תווים"
           />
-          <TextField
+          <PasswordField
             label="אימות סיסמה חדשה"
-            type="password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             required
